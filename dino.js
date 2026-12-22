@@ -30,8 +30,8 @@
   const W = 900;
   const GRAVITY = 2200;
   const JUMP_VEL = -710;
-  const START_SPEED = 380;
-  const MAX_SPEED = 900;
+  const START_SPEED = 320;
+  const MAX_SPEED = 620;
 
   const G = {
     mode: 'idle',
@@ -335,7 +335,7 @@
     if (G.mode !== 'playing') return;
 
     G.score += G.speed * dt * 0.04;
-    G.speed = Math.min(MAX_SPEED, START_SPEED + G.score * 0.45);
+    G.speed = Math.min(MAX_SPEED, START_SPEED + G.score * 0.28);
     G.groundOffset += G.speed * dt;
     G.hillsOffset += G.speed * 0.18 * dt;
     G.decoOffset += G.speed * 0.45 * dt;

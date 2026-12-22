@@ -1,6 +1,6 @@
 # QuickNotes PWA — Project Notes
 
-Last updated: 2026-11-25
+Last updated: 2026-12-22
 
 ## Status
 - App is complete and verified locally. All assets serve 200, including under a `/repo-name/` subpath simulation.
@@ -43,11 +43,11 @@ Files: index.html, styles.css, app.js, sw.js, manifest.webmanifest, offline.html
 
 ## Dino Runner
 - Launch card + full-screen overlay (`#dino-overlay` → `#dino-stage`, canvas `#dino-canvas`), `dino.js`
-- The stage covers the whole display (`position: fixed; inset: 0`, no `.game-shell`): the world is always 480 units wide and as tall as the screen needs (`G.worldH = H / unit`, ground line 14% up from the bottom, clamped 32–90 units), so the playfield fills the screen instead of sitting in a 16:9 strip. Open asks for fullscreen + `screen.orientation.lock('landscape')` where the browser allows it (silent no-op on iOS Safari)
-- Controls: tap anywhere to jump (one button-free rule on the stage), the top-left pause button pauses and opens a small control menu floating above the paused screen (Pause/Resume, Restart, Exit); the message panel also starts, resumes or plays again on a tap. Keyboard: space/↑ jump, P pause, R restart, Esc closes
-- Forgiving feel: start 110 units/s ramping +6/s to 330, obstacle gaps ~300–520 units, 0.14 s jump buffer, inset hitbox, one- or two-cactus clusters
-- Sky gradient with moon glow, parallax clouds and hills, scrolling ground texture, soft shadows; distance in meters, best in localStorage under `quicknotes.dino.best.v1`
-- Auto-pauses on tab hide; rotation, fullscreen change and a stage ResizeObserver re-fit the world
+- Ported from `~/src/muse/index.html` (monochrome day/night cycle, duck + pterodactyls, dust, blinking). The stage covers the whole display (`position: fixed; inset: 0`, no `.game-shell`): the world is always 900 units wide and as tall as the screen needs (`G.worldH = H / unit`, ground line 14% up from the bottom, clamped 32–90 units), so the playfield fills the screen instead of sitting in a 16:9 strip. Open asks for fullscreen + `screen.orientation.lock('landscape')` where the browser allows it; on iOS Safari (no fullscreen/orientation-lock for divs) the game plays in whichever orientation and re-fits on rotation — manual rotation is the supported path there
+- Controls: tap top half to jump, bottom half to duck; holding jump reduces gravity while rising. The top-left pause button pauses and opens a small control menu floating above the paused screen (Pause/Resume, Restart, Exit); the message panel also starts, resumes or plays again on a tap. Keyboard: space/↑/W jump, ↓ duck, P pause, R restart, Esc closes
+- Forgiving feel: start 380 units/s ramping with score to 900, distance-based spawn gaps, inset hitbox, 1–3 cactus clusters, pterodactyls at 3 heights after score 600
+- Monochrome palette lerp day→night with score, seeded parallax hills/decor, clouds, dust on landing/running; score (padded) in the DOM HUD, best in localStorage under `quicknotes.dino.best.v1`
+- Auto-pauses on tab hide; rotation, fullscreen change, `visualViewport` resize and a stage ResizeObserver re-fit the world, preserving height above the ground and re-anchoring obstacles
 
 ## Wave generator
 - "Wave" card opens `#wave-overlay`: **4 voices** (4 `OscillatorNode`s, each with its own `GainNode`) mixed through one `masterGain` into the destination. Waveform applies to all voices (`sine` / `square` / `sawtooth`)

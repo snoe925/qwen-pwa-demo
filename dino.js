@@ -17,6 +17,7 @@
   const pauseBtn = document.getElementById('dino-pause');
   const restartBtn = document.getElementById('dino-restart');
   const exitBtn = document.getElementById('dino-exit');
+  const duckBtn = document.getElementById('dino-duck');
   const messageEl = document.getElementById('dino-message');
   const messageAction = document.getElementById('dino-action');
   const messageTitle = document.getElementById('dino-title');
@@ -121,6 +122,7 @@
     scoreEl.textContent = pad(G.score);
     speedEl.textContent = (G.speed / START_SPEED).toFixed(1) + 'x';
     bestEl.textContent = pad(G.hiScore);
+    if (duckBtn) duckBtn.classList.toggle('hidden', G.mode !== 'playing');
   }
 
   function updateControls() {
@@ -397,6 +399,7 @@
     G.mode = 'paused';
     setControls(false);
     updateControls();
+    updateHud();
     showMessage('Paused', 'Tap anywhere to resume.', 'Resume');
   }
 
@@ -405,6 +408,7 @@
     clearMessages();
     setControls(false);
     G.mode = 'playing';
+    updateHud();
     updateControls();
     startLoop();
   }
@@ -648,7 +652,7 @@
     G.hiScore = readBest();
     setControls(false);
     updateHud();
-    showMessage('Dino Runner', 'Tap top half to jump, bottom half to duck. Hold to jump higher.', 'Start');
+    showMessage('Dino Runner', 'Tap anywhere to jump. Hold Duck to duck. Rotate to landscape for best view.', 'Start');
     requestLandscape();
     startLoop();
   }
@@ -659,6 +663,7 @@
     overlay.classList.add('hidden');
     document.body.classList.remove('game-open');
     G.mode = 'idle';
+    if (duckBtn) duckBtn.classList.add('hidden');
     exitLandscape();
   }
 
@@ -688,8 +693,29 @@
 
   function releasePress() {
     G.jumpHeld = false;
+  }
+
+  function endDuck() {
     G.duckHeld = false;
     if (G.mode === 'playing') setDuck(false);
+  }
+
+  if (duckBtn) {
+    duckBtn.addEventListener(
+      'pointerdown',
+      function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (G.mode === 'playing') {
+          G.duckHeld = true;
+          setDuck(true);
+        }
+      },
+      { passive: false }
+    );
+    duckBtn.addEventListener('pointerup', endDuck);
+    duckBtn.addEventListener('pointercancel', endDuck);
+    duckBtn.addEventListener('pointerleave', endDuck);
   }
 
   stage.addEventListener(
@@ -702,15 +728,8 @@
       }
       if (G.mode === 'playing') {
         ev.preventDefault();
-        const rect = stage.getBoundingClientRect();
-        const relY = rect.height > 0 ? (ev.clientY - rect.top) / rect.height : 0.25;
-        if (relY < 0.5) {
-          G.jumpHeld = true;
-          doJump();
-        } else {
-          G.duckHeld = true;
-          setDuck(true);
-        }
+        G.jumpHeld = true;
+        doJump();
         return;
       }
       if (G.mode === 'paused') resumeGame();

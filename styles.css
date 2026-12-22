@@ -1098,7 +1098,34 @@ body.wave-open {
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  .dino-message {
+.dino-duck {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 14px);
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  z-index: 6;
+  min-width: 88px;
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  border-radius: 16px;
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #c7d2fe;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dino-duck:active {
+  background: rgba(99, 102, 241, 0.55);
+  color: #fff;
+}
+
+.dino-message {
     padding: 56px 24px 18px;
     gap: 8px;
   }

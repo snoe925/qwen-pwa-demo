@@ -9,7 +9,6 @@
   const ctx = canvas.getContext('2d');
   const stage = document.getElementById('tetris-stage');
   const exitBtn = document.getElementById('tetris-exit');
-  const restartBtn = document.getElementById('tetris-restart');
   const pauseBtn = document.getElementById('tetris-pause');
   const leftBtn = document.getElementById('tetris-left');
   const rightBtn = document.getElementById('tetris-right');
@@ -469,10 +468,6 @@
   messageAction.addEventListener('click', function () {
     if (G.mode === 'ready' || G.mode === 'over') startGame();
     else if (G.mode === 'paused') resumeGame();
-  });
-
-  restartBtn.addEventListener('click', function () {
-    startGame();
   });
 
   leftBtn.addEventListener('click', function () {

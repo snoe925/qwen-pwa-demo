@@ -1255,21 +1255,28 @@ body.wave-open {
 
 .cryptblade-hud-btn { padding: 7px 12px; font-size: 0.85rem; }
 
-.cryptblade-touch-bar {
+#cryptblade-overlay .game-message { z-index: 10; }
+
+#cryptblade-touch-controls {
+  position: absolute;
+  left: 10px; right: 10px; bottom: 10px;
+  z-index: 5;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
   touch-action: none;
 }
 
-.cryptblade-touch-spacer { flex: 1; }
+.cryptblade-touch-cluster { display: flex; flex-direction: column; gap: 10px; }
+.cryptblade-touch-row { display: flex; gap: 10px; }
 
 .cryptblade-touch-btn {
   pointer-events: auto;
   width: 52px; height: 52px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: rgba(30, 30, 45, 0.95);
+  background: rgba(20, 20, 31, 0.78);
   border: 2px solid #475569;
   color: #f1f5f9;
   font-family: inherit;

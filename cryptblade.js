@@ -1351,8 +1351,10 @@
     drawEntities(ctx, state, ts);
     ctx.restore();
 
+    var mmScale = viewW < 500 ? 0.6 : 1;
     ctx.save();
-    ctx.translate(Math.max(8, viewW - 148), 8);
+    ctx.translate(Math.max(8, viewW / 2 - 70 * mmScale), 8);
+    ctx.scale(mmScale, mmScale);
     drawMinimap(ctx, world, displayRoom.id);
     ctx.restore();
   }
@@ -1475,8 +1477,8 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     viewW = Math.max(120, Math.round(rect.width));
     viewH = Math.max(120, Math.round(rect.height));
-    // Fit ~13 tiles across and ~7 tiles tall, whatever the stage size.
-    zoom = clamp(Math.min(viewH / (7 * TILE), viewW / (13 * TILE)), 0.4, 3);
+    // Fit ~16 tiles across and ~10 tiles tall, whatever the stage size.
+    zoom = clamp(Math.min(viewH / (10 * TILE), viewW / (16 * TILE)), 0.4, 3);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

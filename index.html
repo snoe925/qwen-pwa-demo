@@ -366,38 +366,23 @@
         <span class="hud-item"><span class="hud-label">Floor</span><span id="cryptblade-floor" class="hud-value">Floor 1 — Room 1</span></span>
         <span class="hud-item"><span class="hud-label">Gold</span><span id="cryptblade-gold" class="hud-value">0 gold</span></span>
         <div class="cryptblade-dash"><div id="cryptblade-dash-fill"></div></div>
+        <button id="cryptblade-pause-btn" class="btn cryptblade-hud-btn" type="button">Pause</button>
+        <button id="cryptblade-mute-btn" class="btn cryptblade-hud-btn" type="button">Sound: On</button>
         <button id="cryptblade-exit" class="game-exit" type="button" aria-label="Exit Cryptblade">×</button>
       </div>
 
       <div id="cryptblade-stage" class="game-stage">
         <canvas id="cryptblade-canvas" aria-label="Cryptblade playfield"></canvas>
 
-        <div id="cryptblade-touch-controls">
-          <div class="cryptblade-touch-cluster">
-            <div class="cryptblade-touch-row">
-              <button class="cryptblade-touch-btn" type="button" data-key="turnLeft" aria-label="Rotate left">◀</button>
-              <button class="cryptblade-touch-btn" type="button" data-key="turnRight" aria-label="Rotate right">▶</button>
-            </div>
-            <div class="cryptblade-touch-row">
-              <button class="cryptblade-touch-btn" type="button" data-key="forward" aria-label="Forward">▲</button>
-              <button class="cryptblade-touch-btn" type="button" data-key="reverse" aria-label="Reverse">▼</button>
-            </div>
-          </div>
-          <div class="cryptblade-touch-cluster">
-            <button class="cryptblade-touch-btn cryptblade-touch-btn--attack" type="button" data-action="attack" aria-label="Attack">⚔</button>
-            <button class="cryptblade-touch-btn cryptblade-touch-btn--dash" type="button" data-action="dash" aria-label="Dash">DASH</button>
-          </div>
-        </div>
-
         <div id="cryptblade-title" class="game-message">
           <h2>Cryptblade</h2>
           <p>A dark-fantasy top-down dungeon battler. Clear each room, claim a relic, descend 9 floors.</p>
           <div class="cryptblade-controls-legend">
-            <div><kbd>A</kbd> / <kbd>D</kbd> — Rotate sword</div>
-            <div><kbd>W</kbd> — Forward, <kbd>S</kbd> — Reverse</div>
-            <div><kbd>Click</kbd> / <kbd>Space</kbd> — Attack</div>
-            <div><kbd>Shift</kbd> — Dash &nbsp;·&nbsp; <kbd>P</kbd> — Pause &nbsp;·&nbsp; <kbd>M</kbd> — Mute</div>
-            <div>On touch: ◀ ▶ rotate, ▲ ▼ drive, ⚔ attack, DASH dash</div>
+            <div class="kbd-only"><kbd>A</kbd> / <kbd>D</kbd> — Rotate sword</div>
+            <div class="kbd-only"><kbd>W</kbd> — Forward, <kbd>S</kbd> — Reverse</div>
+            <div class="kbd-only"><kbd>Click</kbd> / <kbd>Space</kbd> — Attack</div>
+            <div class="kbd-only"><kbd>Shift</kbd> — Dash &nbsp;·&nbsp; <kbd>P</kbd> — Pause &nbsp;·&nbsp; <kbd>M</kbd> — Mute</div>
+            <div>◀ ▶ rotate · ▲ ▼ drive · ⚔ attack · DASH dash</div>
           </div>
           <button id="cryptblade-start" class="btn primary" type="button">Enter the Crypt</button>
         </div>
@@ -420,9 +405,14 @@
         </div>
       </div>
 
-      <div class="game-controls">
-        <button id="cryptblade-pause-btn" class="btn" type="button">Pause</button>
-        <button id="cryptblade-mute-btn" class="btn" type="button">Sound: On</button>
+      <div id="cryptblade-touch-controls" class="cryptblade-touch-bar">
+        <button class="cryptblade-touch-btn" type="button" data-key="turnLeft" aria-label="Rotate left">◀</button>
+        <button class="cryptblade-touch-btn" type="button" data-key="turnRight" aria-label="Rotate right">▶</button>
+        <button class="cryptblade-touch-btn" type="button" data-key="forward" aria-label="Forward">▲</button>
+        <button class="cryptblade-touch-btn" type="button" data-key="reverse" aria-label="Reverse">▼</button>
+        <span class="cryptblade-touch-spacer"></span>
+        <button class="cryptblade-touch-btn cryptblade-touch-btn--attack" type="button" data-action="attack" aria-label="Attack">⚔</button>
+        <button class="cryptblade-touch-btn cryptblade-touch-btn--dash" type="button" data-action="dash" aria-label="Dash">DASH</button>
       </div>
     </div>
   </div>

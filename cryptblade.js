@@ -647,21 +647,23 @@
   function drawBossBar(ctx, boss) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    var w = 400, h = 18;
+    var dpr = viewW ? ctx.canvas.width / viewW : 1;
+    var w = Math.min(400 * dpr, ctx.canvas.width * 0.6);
+    var h = 18 * dpr;
     var x = (ctx.canvas.width - w) / 2;
-    var y = 12;
+    var y = 12 * dpr;
     ctx.fillStyle = 'rgba(10,10,16,0.85)';
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#aa3333'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#aa3333'; ctx.lineWidth = 2 * dpr;
     ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     ctx.lineWidth = 1;
     var frac = Math.max(0, boss.hp / boss.maxHp);
     ctx.fillStyle = '#aa3333';
-    ctx.fillRect(x + 2, y + 2, (w - 4) * frac, h - 4);
+    ctx.fillRect(x + 2 * dpr, y + 2 * dpr, (w - 4 * dpr) * frac, h - 4 * dpr);
     ctx.fillStyle = '#ffcccc';
-    ctx.font = 'bold 12px monospace';
+    ctx.font = 'bold ' + Math.round(12 * dpr) + 'px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('The Bone Warden', x + w / 2, y + h + 14);
+    ctx.fillText('The Bone Warden', x + w / 2, y + h + 14 * dpr);
     ctx.restore();
   }
 
@@ -784,6 +786,7 @@
   var ctx = canvas.getContext('2d');
   var viewW = 960;
   var viewH = 600;
+  var zoom = 1;
 
   var hpFill = document.getElementById('cryptblade-hp-fill');
   var hpText = document.getElementById('cryptblade-hp-text');
@@ -1337,17 +1340,19 @@
     });
     var wx0 = minX * T, wy0 = minY * T;
     var wx1 = maxX * T, wy1 = maxY * T;
-    cam.x = clamp(p.x - viewW / 2, wx0, Math.max(wx0, wx1 - viewW));
-    cam.y = clamp(p.y - viewH / 2, wy0, Math.max(wy0, wy1 - viewH));
+    var visW = viewW / zoom, visH = viewH / zoom;
+    cam.x = clamp(p.x - visW / 2, wx0, Math.max(wx0, wx1 - visW));
+    cam.y = clamp(p.y - visH / 2, wy0, Math.max(wy0, wy1 - visH));
 
     ctx.save();
+    ctx.scale(zoom, zoom);
     ctx.translate(Math.round(-cam.x), Math.round(-cam.y));
     world.rooms.forEach(function (R) { drawRoom(ctx, R, ts); });
     drawEntities(ctx, state, ts);
     ctx.restore();
 
     ctx.save();
-    ctx.translate(Math.max(8, viewW - 156), Math.max(8, viewH - 126));
+    ctx.translate(Math.max(8, viewW - 148), 8);
     drawMinimap(ctx, world, displayRoom.id);
     ctx.restore();
   }
@@ -1470,6 +1475,8 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     viewW = Math.max(120, Math.round(rect.width));
     viewH = Math.max(120, Math.round(rect.height));
+    // Fit ~13 tiles across and ~7 tiles tall, whatever the stage size.
+    zoom = clamp(Math.min(viewH / (7 * TILE), viewW / (13 * TILE)), 0.4, 3);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1512,9 +1519,6 @@
     pausedScreen.classList.add('hidden');
     endScreen.classList.add('hidden');
     pauseBtn.textContent = 'Pause';
-    if (touchControls && (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)) {
-      touchControls.classList.add('visible');
-    }
     resize();
     startLoop();
   }
@@ -1526,7 +1530,6 @@
     mode = 'idle';
     overlay.classList.add('hidden');
     document.body.classList.remove('game-open');
-    if (touchControls) touchControls.classList.remove('visible');
   }
 
   openBtn.addEventListener('click', openPanel);

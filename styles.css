@@ -1251,28 +1251,27 @@ body.wave-open {
 #cryptblade-end.victory h2 { color: #6ac96a; }
 #cryptblade-end.defeat h2 { color: #d43a3a; }
 
-#cryptblade-touch-controls {
-  position: absolute;
-  left: 12px; right: 12px; bottom: 12px;
-  z-index: 5;
-  display: none;
-  justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
+#cryptblade-overlay { background: #020617; }
+
+.cryptblade-hud-btn { padding: 7px 12px; font-size: 0.85rem; }
+
+.cryptblade-touch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  touch-action: none;
 }
 
-#cryptblade-touch-controls.visible { display: flex; }
-
-.cryptblade-touch-cluster { display: flex; flex-direction: column; gap: 10px; }
-.cryptblade-touch-row { display: flex; gap: 10px; }
+.cryptblade-touch-spacer { flex: 1; }
 
 .cryptblade-touch-btn {
   pointer-events: auto;
-  width: 56px; height: 56px;
+  width: 52px; height: 52px;
+  flex: 0 0 auto;
   border-radius: 50%;
-  background: rgba(20, 20, 31, 0.85);
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: rgba(30, 30, 45, 0.95);
+  border: 2px solid #475569;
+  color: #f1f5f9;
   font-family: inherit;
   font-size: 22px; line-height: 1;
   touch-action: none;
@@ -1286,5 +1285,35 @@ body.wave-open {
   color: #fff;
 }
 
-.cryptblade-touch-btn--attack { width: 68px; height: 68px; font-size: 28px; }
-.cryptblade-touch-btn--dash { width: 68px; height: 68px; font-size: 11px; letter-spacing: 1px; }
+.cryptblade-touch-btn--attack { width: 58px; height: 58px; font-size: 28px; }
+.cryptblade-touch-btn--dash { width: 58px; height: 58px; font-size: 11px; letter-spacing: 1px; }
+
+/* Phones: keep the HUD on one compact row so the stage gets the height. */
+@media (max-width: 600px) {
+  .cryptblade-hud { gap: 8px; padding: 0; }
+  .cryptblade-hud .hud-label { display: none; }
+  .cryptblade-hud .hud-value { font-size: 0.8rem; }
+  .cryptblade-hp { width: 130px; height: 18px; }
+  .cryptblade-dash { width: 64px; }
+  .cryptblade-hud-btn { padding: 6px 9px; font-size: 0.78rem; }
+}
+
+/* Short landscape (iPhone): hide the keyboard legend and shrink the
+   title/relic panels so they fit inside a ~260px stage. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .cryptblade-hud { gap: 8px; padding: 0; }
+  .cryptblade-hud .hud-label { display: none; }
+  .cryptblade-hud .hud-value { font-size: 0.8rem; }
+  .cryptblade-hp { width: 150px; height: 18px; }
+  .cryptblade-dash { width: 64px; }
+  .cryptblade-hud-btn { padding: 6px 9px; font-size: 0.78rem; }
+  #cryptblade-overlay .game-message { padding: 10px 16px; gap: 8px; }
+  #cryptblade-overlay .game-message h2 { font-size: 1.25rem; }
+  #cryptblade-overlay .game-message p { font-size: 0.8rem; }
+  .cryptblade-controls-legend .kbd-only { display: none; }
+  .cryptblade-relic-card { width: 128px; padding: 10px 8px; }
+  .cryptblade-relic-icon { font-size: 26px; margin-bottom: 6px; }
+  .cryptblade-touch-btn { width: 48px; height: 48px; }
+  .cryptblade-touch-btn--attack,
+  .cryptblade-touch-btn--dash { width: 54px; height: 54px; }
+}

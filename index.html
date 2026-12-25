@@ -77,6 +77,14 @@
       <button id="play-dino" class="btn primary" type="button">Run</button>
     </section>
 
+    <section class="tool-launch card">
+      <div>
+        <h2>Cryptblade</h2>
+        <p>Top-down dungeon battler. 9 floors, relics, boss fights.</p>
+      </div>
+      <button id="play-cryptblade" class="btn primary" type="button">Play</button>
+    </section>
+
     <section class="composer card">
       <textarea id="note-input" placeholder="Jot something down…" rows="3" maxlength="2000"></textarea>
       <div class="composer-footer">
@@ -351,6 +359,74 @@
     </div>
   </div>
 
+  <div id="cryptblade-overlay" class="game-overlay hidden" role="dialog" aria-modal="true" aria-label="Cryptblade">
+    <div class="game-shell cryptblade-shell">
+      <div class="game-hud cryptblade-hud">
+        <div class="cryptblade-hp"><div id="cryptblade-hp-fill"></div><span id="cryptblade-hp-text">100 / 100</span></div>
+        <span class="hud-item"><span class="hud-label">Floor</span><span id="cryptblade-floor" class="hud-value">Floor 1 — Room 1</span></span>
+        <span class="hud-item"><span class="hud-label">Gold</span><span id="cryptblade-gold" class="hud-value">0 gold</span></span>
+        <div class="cryptblade-dash"><div id="cryptblade-dash-fill"></div></div>
+        <button id="cryptblade-exit" class="game-exit" type="button" aria-label="Exit Cryptblade">×</button>
+      </div>
+
+      <div id="cryptblade-stage" class="game-stage">
+        <canvas id="cryptblade-canvas" aria-label="Cryptblade playfield"></canvas>
+
+        <div id="cryptblade-touch-controls">
+          <div class="cryptblade-touch-cluster">
+            <div class="cryptblade-touch-row">
+              <button class="cryptblade-touch-btn" type="button" data-key="turnLeft" aria-label="Rotate left">◀</button>
+              <button class="cryptblade-touch-btn" type="button" data-key="turnRight" aria-label="Rotate right">▶</button>
+            </div>
+            <div class="cryptblade-touch-row">
+              <button class="cryptblade-touch-btn" type="button" data-key="forward" aria-label="Forward">▲</button>
+              <button class="cryptblade-touch-btn" type="button" data-key="reverse" aria-label="Reverse">▼</button>
+            </div>
+          </div>
+          <div class="cryptblade-touch-cluster">
+            <button class="cryptblade-touch-btn cryptblade-touch-btn--attack" type="button" data-action="attack" aria-label="Attack">⚔</button>
+            <button class="cryptblade-touch-btn cryptblade-touch-btn--dash" type="button" data-action="dash" aria-label="Dash">DASH</button>
+          </div>
+        </div>
+
+        <div id="cryptblade-title" class="game-message">
+          <h2>Cryptblade</h2>
+          <p>A dark-fantasy top-down dungeon battler. Clear each room, claim a relic, descend 9 floors.</p>
+          <div class="cryptblade-controls-legend">
+            <div><kbd>A</kbd> / <kbd>D</kbd> — Rotate sword</div>
+            <div><kbd>W</kbd> — Forward, <kbd>S</kbd> — Reverse</div>
+            <div><kbd>Click</kbd> / <kbd>Space</kbd> — Attack</div>
+            <div><kbd>Shift</kbd> — Dash &nbsp;·&nbsp; <kbd>P</kbd> — Pause &nbsp;·&nbsp; <kbd>M</kbd> — Mute</div>
+            <div>On touch: ◀ ▶ rotate, ▲ ▼ drive, ⚔ attack, DASH dash</div>
+          </div>
+          <button id="cryptblade-start" class="btn primary" type="button">Enter the Crypt</button>
+        </div>
+
+        <div id="cryptblade-relic" class="game-message hidden">
+          <h2>Choose a Relic</h2>
+          <div id="cryptblade-relic-cards"></div>
+        </div>
+
+        <div id="cryptblade-paused" class="game-message hidden">
+          <h2>Paused</h2>
+          <p>The crypt waits. Resume when you are ready.</p>
+          <button id="cryptblade-resume" class="btn primary" type="button">Resume</button>
+        </div>
+
+        <div id="cryptblade-end" class="game-message hidden">
+          <h2 id="cryptblade-end-title">You Died</h2>
+          <div id="cryptblade-end-stats"></div>
+          <button id="cryptblade-restart" class="btn primary" type="button">Descend Again</button>
+        </div>
+      </div>
+
+      <div class="game-controls">
+        <button id="cryptblade-pause-btn" class="btn" type="button">Pause</button>
+        <button id="cryptblade-mute-btn" class="btn" type="button">Sound: On</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
   <script src="game.js"></script>
   <script src="wave.js"></script>
@@ -358,5 +434,6 @@
   <script src="memory.js"></script>
   <script src="tetris.js"></script>
   <script src="dino.js"></script>
+  <script src="cryptblade.js"></script>
 </body>
 </html>

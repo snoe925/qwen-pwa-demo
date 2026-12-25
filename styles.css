@@ -1142,3 +1142,149 @@ body.wave-open {
     font-size: 0.8rem;
   }
 }
+
+/* --- Cryptblade --- */
+
+.cryptblade-shell { max-width: 960px; }
+.cryptblade-hud { flex-wrap: wrap; }
+
+.cryptblade-hp {
+  position: relative;
+  width: 220px;
+  height: 22px;
+  background: #1c1c28;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+#cryptblade-hp-fill {
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%; width: 100%;
+  background: linear-gradient(to bottom, #e05050, #b03030);
+  transition: width 0.15s ease-out;
+}
+
+#cryptblade-hp-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: bold;
+  color: #f5e8e8; text-shadow: 0 1px 2px #000;
+}
+
+.cryptblade-dash {
+  width: 120px; height: 8px;
+  background: #1c1c28;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+#cryptblade-dash-fill {
+  height: 100%; width: 100%;
+  background: linear-gradient(to bottom, #5a9ae8, #3a7bd4);
+  transition: width 0.1s linear;
+}
+
+#cryptblade-canvas {
+  display: block;
+  width: 100%; height: 100%;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cryptblade-controls-legend {
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: 0.85rem; color: var(--text-dim);
+}
+
+.cryptblade-controls-legend kbd {
+  display: inline-block;
+  background: #1c1c28;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--text);
+  font-family: monospace; font-size: 11px;
+  padding: 1px 6px; margin: 0 2px;
+}
+
+#cryptblade-relic-cards {
+  display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+}
+
+.cryptblade-relic-card {
+  width: 160px;
+  background: #1a1a26;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 12px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.cryptblade-relic-card:hover { border-color: var(--accent); }
+
+.cryptblade-relic-icon { font-size: 36px; line-height: 1; margin-bottom: 10px; }
+.cryptblade-relic-name { font-size: 15px; font-weight: bold; color: var(--accent); letter-spacing: 1px; margin-bottom: 6px; }
+.cryptblade-relic-desc { font-size: 11px; line-height: 1.4; color: var(--text-dim); }
+
+#cryptblade-end-stats {
+  display: flex; flex-direction: column; gap: 6px;
+  width: min(320px, 80%);
+}
+
+.cryptblade-stat-row {
+  display: flex; justify-content: space-between; gap: 32px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+
+.cryptblade-stat-label { color: var(--text-dim); text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+.cryptblade-stat-value { color: var(--accent); font-weight: bold; }
+
+#cryptblade-end.victory h2 { color: #6ac96a; }
+#cryptblade-end.defeat h2 { color: #d43a3a; }
+
+#cryptblade-touch-controls {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 12px;
+  z-index: 5;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+#cryptblade-touch-controls.visible { display: flex; }
+
+.cryptblade-touch-cluster { display: flex; flex-direction: column; gap: 10px; }
+.cryptblade-touch-row { display: flex; gap: 10px; }
+
+.cryptblade-touch-btn {
+  pointer-events: auto;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: rgba(20, 20, 31, 0.85);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 22px; line-height: 1;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cryptblade-touch-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cryptblade-touch-btn--attack { width: 68px; height: 68px; font-size: 28px; }
+.cryptblade-touch-btn--dash { width: 68px; height: 68px; font-size: 11px; letter-spacing: 1px; }

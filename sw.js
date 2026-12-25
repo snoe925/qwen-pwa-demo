@@ -1,4 +1,4 @@
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE_NAME = `quicknotes-${VERSION}`;
 
 const BASE = new URL('./', self.location);
@@ -13,6 +13,7 @@ const APP_SHELL = [
   'memory.js',
   'tetris.js',
   'dino.js',
+  'cryptblade.js',
   'manifest.webmanifest',
   'offline.html',
   'icons/icon-192.png',

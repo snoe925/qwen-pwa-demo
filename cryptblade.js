@@ -760,6 +760,37 @@
   // drawRoom() paints floor+tiles+doors+portal and is cheap because each tile is
   // a single fillRect. Keep it that way: phones cannot afford per-pixel work.
   // ---------------------------------------------------------------------------
+  // Dark stone-brick pattern used to fill the void around rooms. Built once
+  // from a small offscreen canvas; repeated in world space behind the rooms.
+  var bgPattern = null;
+  function ensureBgPattern() {
+    if (bgPattern) return bgPattern;
+    try {
+      var c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      var g = c.getContext('2d');
+      g.fillStyle = '#0b0c17';
+      g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#0e1020';
+      g.fillRect(2, 2, 60, 60);
+      g.strokeStyle = '#060711';
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, 62, 62);
+      g.beginPath();
+      g.moveTo(32, 2); g.lineTo(32, 62);
+      g.moveTo(2, 32); g.lineTo(62, 32);
+      g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.025)';
+      g.fillRect(3, 3, 26, 2);
+      g.fillRect(35, 35, 26, 2);
+      bgPattern = ctx.createPattern(c, 'repeat');
+    } catch (err) {
+      bgPattern = null;
+    }
+    return bgPattern;
+  }
+
   function drawRoom(ctx, R, time) {
     var T = world.tile;
     var left = R.x * T, top = R.y * T;
@@ -899,7 +930,7 @@
 
     // Darken rooms that are not on screen to give a sense of place.
     if (!lit) {
-      ctx.fillStyle = 'rgba(2,3,10,0.34)';
+      ctx.fillStyle = 'rgba(2,3,10,0.22)';
       ctx.fillRect(left, top, w, h);
     }
     if (engaged) {
@@ -1247,6 +1278,7 @@
   // threw on first input, killing the whole game including touch controls.
   var mouse = { x: 0, y: 0, active: false };
   var dashBtn = { x: 0, y: 0, r: 38, pulse: 0 };
+  var touchMode = false; // becomes true on the first real touch pointerdown
   var MOVE_DEAD = 0.16;
   var STICK_RADIUS = 54;
 
@@ -1287,24 +1319,26 @@
     }
 
     // Reserve space so the room is never hidden behind the top HUD or the
-    // bottom thumb controls. In landscape the dash button and the floating
-    // joystick sit in the left/right corners, outside the centred room, so we
-    // only need a tiny bottom margin there (a large band would shrink the room
-    // and force zoom < 1 — the old landscape bug).
+    // bottom thumb controls.
+    // Portrait: HUD top + thumb band bottom, room sits above the controls.
+    // Landscape: the HUD sits in the top corners and the thumb controls sit in
+    // the bottom corners, OUTSIDE the centred room — so reserve almost nothing
+    // vertically and let the room fill the available height. (Reserving a big
+    // top band here was what shrank the room to a tiny spot in Safari
+    // landscape, where the toolbar leaves only ~245 CSS px of height.)
     var landscape = cssW > cssH;
     var touchBand = 0;
     if (isTouchDevice() && !landscape) touchBand = Math.min(160, Math.max(100, cssH * 0.2));
-    var topHud = 64 + view.safe.t;
-    var bottomPad = view.safe.b + (landscape ? 12 : 8);
+    var topHud = landscape ? (view.safe.t + 14) : (64 + view.safe.t);
+    var bottomPad = view.safe.b + (landscape ? 8 : 8);
     var usableH = Math.max(80, cssH - topHud - touchBand - bottomPad);
     var usableW = Math.max(80, cssW - view.safe.l - view.safe.r);
 
-    // Fit the largest room on this floor with a small margin. Because rooms are
-    // 9x7 (boss 11x7) this keeps zoom around 1.2-2.2 on phones — sharp, not shrunk.
-    // view.fitW/fitH are also used by draw() to fit the *current* room per frame.
+    // Fit the largest room on this floor with a small margin. view.fitW/fitH are
+    // also used by draw() to fit the *current* room per frame.
     view.fitW = usableW;
     view.fitH = usableH;
-    view.zoom = clamp(Math.min(usableW / (9 * TILE + 24), usableH / (7 * TILE + 24)), 0.5, 2.6);
+    view.zoom = clamp(Math.min(usableW / (9 * TILE + 16), usableH / (7 * TILE + 16)), 0.5, 2.6);
     view.cx = view.safe.l + usableW / 2;
     view.cy = topHud + usableH / 2;
 
@@ -1837,8 +1871,8 @@
       // so a 9x7 combat room fills more of the screen than an 11x7 boss room.
       // view.fitW/fitH are the usable rectangle from resize(). Zoom eases so
       // walking between differently sized rooms does not jar.
-      var needW = displayRoom.w * T + 24;
-      var needH = displayRoom.h * T + 24;
+      var needW = displayRoom.w * T + 16;
+      var needH = displayRoom.h * T + 16;
       var zt = clamp(Math.min(view.fitW / needW, view.fitH / needH), 0.5, 2.6);
       var ez = Math.min(1, frameDt * 6);
       view.zoom += (zt - view.zoom) * ez;
@@ -1872,6 +1906,16 @@
       var visY0 = cam.y - view.cy / view.zoom - 40;
       var visX1 = cam.x + (view.w - view.cx) / view.zoom + 40;
       var visY1 = cam.y + (view.h - view.cy) / view.zoom + 40;
+
+      // Deep-dungeon brick backdrop behind the rooms so the area around the
+      // current room reads as crypt masonry instead of a flat black void
+      // (especially in landscape, where a 9x7 room cannot fill a wide screen).
+      var pat = ensureBgPattern();
+      if (pat) {
+        ctx.fillStyle = pat;
+        ctx.fillRect(visX0, visY0, visX1 - visX0, visY1 - visY0);
+      }
+
       world.rooms.forEach(function (R) {
         if ((R.x + R.w) * T < visX0 || R.x * T > visX1 || (R.y + R.h) * T < visY0 || R.y * T > visY1) return;
         drawRoom(ctx, R, ts);
@@ -1888,7 +1932,7 @@
       ctx.fillRect(0, 0, view.w, view.h);
 
       drawMinimap();
-      if (mode === 'playing' && isTouchDevice()) drawTouchControls();
+      if (mode === 'playing' && (isTouchDevice() || touchMode)) drawTouchControls();
       if (mode === 'playing') drawBossBar();
     }
   }
@@ -2010,15 +2054,17 @@
       ctx.restore();
     } else {
       var mx = view.safe.l + 70;
-      var my = view.h - view.safe.b - 96;
+      var my = view.h - view.safe.b - 92;
       ctx.save();
-      ctx.globalAlpha = 0.34;
+      ctx.globalAlpha = 0.42;
       ctx.beginPath();
       ctx.arc(mx, my, 38, 0, PI2);
       ctx.strokeStyle = 'rgba(180,200,255,0.9)';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = 'rgba(180,200,255,0.9)';
+      ctx.fillStyle = 'rgba(6,10,24,0.35)';
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200,215,255,0.95)';
       ctx.font = '700 9px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2028,18 +2074,20 @@
       ctx.textBaseline = 'alphabetic';
     }
 
-    // Attack hint ring (right side) while nothing is held
+    // Attack hint ring above the dash button while nothing is held
     if (!attackHeld) {
-      var ax = view.w - view.safe.r - 64;
-      var ay = view.h - view.safe.b - 140;
+      var ax = dashBtn.x;
+      var ay = dashBtn.y - dashBtn.r - 38;
       ctx.save();
-      ctx.globalAlpha = 0.32;
+      ctx.globalAlpha = 0.45;
       ctx.beginPath();
-      ctx.arc(ax, ay, 26, 0, PI2);
-      ctx.strokeStyle = 'rgba(255,224,150,0.8)';
+      ctx.arc(ax, ay, 30, 0, PI2);
+      ctx.strokeStyle = 'rgba(255,224,150,0.9)';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255,224,150,0.8)';
+      ctx.fillStyle = 'rgba(6,10,24,0.3)';
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,232,170,0.95)';
       ctx.font = '700 9px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2229,6 +2277,7 @@
     // Touch / pen
     e.preventDefault();
     AudioSys.unlock();
+    touchMode = true;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
 
     var leftHalf = pt.x < view.w * 0.5;

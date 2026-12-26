@@ -1242,7 +1242,10 @@
   var keys = { up: false, down: false, left: false, right: false };
   var stick = { active: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
   var attackHeld = false;
-  var mousePos = { x: 0, y: 0, active: false };
+  // Mouse state for desktop aim: { x, y } in canvas CSS pixels. Keep the name
+  // `mouse` — earlier versions referenced a non-existent `mouse` object and
+  // threw on first input, killing the whole game including touch controls.
+  var mouse = { x: 0, y: 0, active: false };
   var dashBtn = { x: 0, y: 0, r: 38, pulse: 0 };
   var MOVE_DEAD = 0.16;
   var STICK_RADIUS = 54;
@@ -1509,7 +1512,7 @@
       // Desktop: aim at the cursor. Only when not moving with keys, and never
       // when the touch stick is in use, so mobile behaviour is unaffected.
       var ps = worldToScreen(p.x, p.y);
-      pref = Math.atan2(mousePos.y - ps.y, mousePos.x - ps.x);
+      pref = Math.atan2(mouse.y - ps.y, mouse.x - ps.x);
     } else if (mv.len > 0.2) {
       pref = Math.atan2(mv.y, mv.x);
     } else {
@@ -2191,7 +2194,7 @@
     if (overlay.classList.contains('hidden') || mode !== 'playing') return;
     var pt = canvasPointFromEvent(e);
     if (e.pointerType === 'mouse') {
-      mousePos.x = pt.x; mousePos.y = pt.y; mouse.active = true;
+      mouse.x = pt.x; mouse.y = pt.y; mouse.active = true;
       if (e.button === 0) {
         e.preventDefault();
         mouseHeld = true;
@@ -2228,7 +2231,7 @@
   canvas.addEventListener('pointermove', function (e) {
     var pt = canvasPointFromEvent(e);
     if (e.pointerType === 'mouse') {
-      mousePos.x = pt.x; mousePos.y = pt.y;
+      mouse.x = pt.x; mouse.y = pt.y;
       if (overlay.classList.contains('hidden') || mode !== 'playing') return;
       mouse.active = true;
       return;

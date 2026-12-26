@@ -1143,184 +1143,415 @@ body.wave-open {
   }
 }
 
-/* --- Cryptblade --- */
+/* --- Cryptblade ---
+   FULL-SCREEN SURFACE. The canvas is fixed to the whole viewport (inset 0) and
+   everything else floats over it. Do not reintroduce a padded shell, max-width
+   column or HUD flex-row that steals height — in iPhone landscape that used to
+   shrink the canvas to a strip and force zoom < 1 (blurry, cramped, unusable).
+   Safe areas are handled twice: CSS env() for DOM chrome, and #cryptblade-insets
+   (a probe with env() padding) that JS measures to place canvas-drawn controls. */
+.cryptblade-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #05060c;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
 
-.cryptblade-shell { max-width: 960px; }
-.cryptblade-hud { flex-wrap: wrap; }
+.cryptblade-stage {
+  position: absolute;
+  inset: 0;
+}
+
+#cryptblade-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Invisible probe: JS reads its computed padding (= env(safe-area-inset-*)) to
+   know where the notch / home indicator are when drawing on the canvas. */
+.cryptblade-insets {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Top chrome: stats pill (left) · minimap (right) · menu buttons (far right).
+   pointer-events: none on the bar so the canvas keeps receiving touches
+   everywhere except on the buttons themselves. */
+.cryptblade-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 10px);
+  pointer-events: none;
+}
+
+.cryptblade-stats {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(7, 9, 20, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
 
 .cryptblade-hp {
   position: relative;
-  width: 220px;
-  height: 22px;
-  background: #1c1c28;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  height: 16px;
+  border-radius: 6px;
+  background: #1a1320;
+  border: 1px solid rgba(148, 163, 184, 0.22);
   overflow: hidden;
-  flex: 0 0 auto;
 }
 
 #cryptblade-hp-fill {
   position: absolute;
-  top: 0; left: 0;
-  height: 100%; width: 100%;
-  background: linear-gradient(to bottom, #e05050, #b03030);
-  transition: width 0.15s ease-out;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(180deg, #ef5a5a, #b02c3a);
+  transition: width 0.14s ease-out;
 }
 
 #cryptblade-hp-text {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: bold;
-  color: #f5e8e8; text-shadow: 0 1px 2px #000;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.cryptblade-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #aab3c5;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Allow the floor label to shorten gracefully on the narrowest phones instead
+   of pushing the gold readout / dash meter out of the pill. */
+#cryptblade-floor {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cryptblade-gold {
+  flex: 0 0 auto;
+  color: #e8c65a;
 }
 
 .cryptblade-dash {
-  width: 120px; height: 8px;
-  background: #1c1c28;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  flex: 0 1 32px;
+  min-width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: #141927;
+  border: 1px solid rgba(148, 163, 184, 0.2);
   overflow: hidden;
-  flex: 0 0 auto;
-  align-self: center;
+  display: inline-block;
 }
 
 #cryptblade-dash-fill {
-  height: 100%; width: 100%;
-  background: linear-gradient(to bottom, #5a9ae8, #3a7bd4);
-  transition: width 0.1s linear;
-}
-
-#cryptblade-canvas {
   display: block;
-  width: 100%; height: 100%;
-  touch-action: none;
-  -webkit-user-select: none; user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(180deg, #7cc4ff, #3b82f6);
+  transform-origin: left center;
+  transform: scaleX(1);
 }
 
-.cryptblade-controls-legend {
-  display: flex; flex-direction: column; gap: 6px;
-  font-size: 0.85rem; color: var(--text-dim);
+.cryptblade-minimap {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(7, 9, 20, 0.62);
 }
 
-.cryptblade-controls-legend kbd {
-  display: inline-block;
-  background: #1c1c28;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  color: var(--text);
-  font-family: monospace; font-size: 11px;
-  padding: 1px 6px; margin: 0 2px;
+@media (min-width: 700px) {
+  .cryptblade-minimap {
+    width: 104px;
+    height: 70px;
+  }
+}
+
+.cryptblade-menu {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+/* While a modal (title / relic / pause / end) covers the game, hide the stats
+   pill and minimap but keep the menu buttons floating above the panel so mute
+   and exit are always reachable. The class is toggled from cryptblade.js. */
+.cryptblade-overlay.cb-modal .cryptblade-stats,
+.cryptblade-overlay.cb-modal .cryptblade-minimap {
+  display: none;
+}
+
+.cryptblade-overlay.cb-modal .cryptblade-top {
+  z-index: 12;
+  justify-content: flex-end;
+}
+
+.cryptblade-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(7, 9, 20, 0.62);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@media (min-width: 700px) {
+  .cryptblade-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.cryptblade-icon-btn:active {
+  transform: scale(0.94);
+}
+
+#cryptblade-mute-btn.muted {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.cryptblade-exit-btn {
+  font-size: 20px;
+}
+
+.cb-pause-icon {
+  display: block;
+  width: 12px;
+  height: 13px;
+  border-left: 4px solid currentColor;
+  border-right: 4px solid currentColor;
+}
+
+/* When paused the pause button becomes a play triangle. */
+.cryptblade-overlay.cb-paused .cb-pause-icon {
+  width: 0;
+  height: 0;
+  border-left: 11px solid currentColor;
+  border-right: 0;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+
+/* Full-screen modal panels drawn over the frozen game (title, relic, pause, end). */
+.cryptblade-message {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 72px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 20px);
+  text-align: center;
+  background: radial-gradient(120% 100% at 50% 45%, rgba(6, 7, 18, 0.78), rgba(3, 4, 10, 0.95));
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.cryptblade-message h2 {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+  color: #f3e9d2;
+  text-shadow: 0 2px 18px rgba(232, 198, 90, 0.25);
+}
+
+.cryptblade-message p {
+  max-width: 40ch;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #aab3c5;
+}
+
+.cryptblade-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 46ch;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.cryptblade-legend .for-kbd { display: none; }
+.cryptblade-legend .for-touch { display: block; }
+
+@media (hover: hover) and (pointer: fine) {
+  .cryptblade-legend .for-kbd { display: block; }
+  .cryptblade-legend .for-touch { display: none; }
+}
+
+.cryptblade-message .cryptblade-best {
+  color: #e8c65a;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+.cryptblade-message .btn {
+  min-width: 168px;
+  margin-top: 4px;
+  padding: 12px 22px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #cryptblade-relic-cards {
-  display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .cryptblade-relic-card {
-  width: 160px;
-  background: #1a1a26;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px 12px;
+  width: 136px;
+  padding: 14px 10px;
+  border-radius: 12px;
+  border: 1px solid #3b3f5c;
+  background: linear-gradient(180deg, #191b2e, #11131f);
   cursor: pointer;
   text-align: center;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.cryptblade-relic-card:hover { border-color: var(--accent); }
+.cryptblade-relic-card:active {
+  transform: scale(0.97);
+  border-color: #e8c65a;
+}
 
-.cryptblade-relic-icon { font-size: 36px; line-height: 1; margin-bottom: 10px; }
-.cryptblade-relic-name { font-size: 15px; font-weight: bold; color: var(--accent); letter-spacing: 1px; margin-bottom: 6px; }
-.cryptblade-relic-desc { font-size: 11px; line-height: 1.4; color: var(--text-dim); }
+.cryptblade-relic-icon {
+  font-size: 30px;
+  line-height: 1;
+  margin-bottom: 8px;
+  color: #e8c65a;
+}
+
+.cryptblade-relic-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e8c65a;
+  margin-bottom: 5px;
+}
+
+.cryptblade-relic-desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #9aa4b8;
+}
 
 #cryptblade-end-stats {
-  display: flex; flex-direction: column; gap: 6px;
-  width: min(320px, 80%);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(300px, 84%);
 }
 
 .cryptblade-stat-row {
-  display: flex; justify-content: space-between; gap: 32px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 4px;
-}
-
-.cryptblade-stat-label { color: var(--text-dim); text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
-.cryptblade-stat-value { color: var(--accent); font-weight: bold; }
-
-#cryptblade-end.victory h2 { color: #6ac96a; }
-#cryptblade-end.defeat h2 { color: #d43a3a; }
-
-#cryptblade-overlay { background: #020617; }
-
-.cryptblade-hud-btn { padding: 7px 12px; font-size: 0.85rem; }
-
-#cryptblade-overlay .game-message { z-index: 10; }
-
-#cryptblade-touch-controls {
-  position: absolute;
-  left: 10px; right: 10px; bottom: 10px;
-  z-index: 5;
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
-  touch-action: none;
+  gap: 24px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  padding-bottom: 4px;
+  font-size: 0.85rem;
 }
 
-.cryptblade-touch-cluster { display: flex; flex-direction: column; gap: 10px; }
-.cryptblade-touch-row { display: flex; gap: 10px; }
-
-.cryptblade-touch-btn {
-  pointer-events: auto;
-  width: 52px; height: 52px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: rgba(20, 20, 31, 0.78);
-  border: 2px solid #475569;
-  color: #f1f5f9;
-  font-family: inherit;
-  font-size: 22px; line-height: 1;
-  touch-action: none;
-  user-select: none; -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+.cryptblade-stat-label {
+  color: #8b95aa;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.1em;
 }
 
-.cryptblade-touch-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+.cryptblade-stat-value {
+  color: #e8c65a;
+  font-weight: 700;
 }
 
-.cryptblade-touch-btn--attack { width: 58px; height: 58px; font-size: 28px; }
-.cryptblade-touch-btn--dash { width: 58px; height: 58px; font-size: 11px; letter-spacing: 1px; }
+#cryptblade-end.victory h2 { color: #6ac96a; }
+#cryptblade-end.defeat h2 { color: #e25a5a; }
 
-/* Phones: keep the HUD on one compact row so the stage gets the height. */
-@media (max-width: 600px) {
-  .cryptblade-hud { gap: 8px; padding: 0; }
-  .cryptblade-hud .hud-label { display: none; }
-  .cryptblade-hud .hud-value { font-size: 0.8rem; }
-  .cryptblade-hp { width: 130px; height: 18px; }
-  .cryptblade-dash { width: 64px; }
-  .cryptblade-hud-btn { padding: 6px 9px; font-size: 0.78rem; }
+/* Short landscape (iPhone on its side, ~375-430px tall): keep panels compact
+   so the title, relic cards and end screen fit without scrolling. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .cryptblade-message {
+    padding-top: calc(env(safe-area-inset-top) + 56px);
+    gap: 6px;
+  }
+  .cryptblade-message h2 { font-size: 1.25rem; }
+  .cryptblade-message p { font-size: 0.76rem; }
+  .cryptblade-legend { font-size: 0.7rem; }
+  .cryptblade-message .btn { padding: 10px 18px; }
+  .cryptblade-relic-card { width: 118px; padding: 10px 8px; }
+  .cryptblade-relic-icon { font-size: 22px; margin-bottom: 4px; }
+  .cryptblade-stat-row { font-size: 0.76rem; padding-bottom: 2px; }
 }
 
-/* Short landscape (iPhone): hide the keyboard legend and shrink the
-   title/relic panels so they fit inside a ~260px stage. */
-@media (orientation: landscape) and (max-height: 560px) {
-  .cryptblade-hud { gap: 8px; padding: 0; }
-  .cryptblade-hud .hud-label { display: none; }
-  .cryptblade-hud .hud-value { font-size: 0.8rem; }
-  .cryptblade-hp { width: 150px; height: 18px; }
-  .cryptblade-dash { width: 64px; }
-  .cryptblade-hud-btn { padding: 6px 9px; font-size: 0.78rem; }
-  #cryptblade-overlay .game-message { padding: 10px 16px; gap: 8px; }
-  #cryptblade-overlay .game-message h2 { font-size: 1.25rem; }
-  #cryptblade-overlay .game-message p { font-size: 0.8rem; }
-  .cryptblade-controls-legend .kbd-only { display: none; }
-  .cryptblade-relic-card { width: 128px; padding: 10px 8px; }
-  .cryptblade-relic-icon { font-size: 26px; margin-bottom: 6px; }
-  .cryptblade-touch-btn { width: 48px; height: 48px; }
-  .cryptblade-touch-btn--attack,
-  .cryptblade-touch-btn--dash { width: 54px; height: 54px; }
+@media (max-width: 360px) {
+  .cryptblade-minimap { width: 54px; height: 40px; }
+  .cryptblade-icon-btn { width: 32px; height: 32px; }
+  .cryptblade-dash { display: none; }
 }

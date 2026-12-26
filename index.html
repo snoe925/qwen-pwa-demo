@@ -359,67 +359,58 @@
     </div>
   </div>
 
-  <div id="cryptblade-overlay" class="game-overlay hidden" role="dialog" aria-modal="true" aria-label="Cryptblade">
-    <div class="game-shell cryptblade-shell">
-      <div class="game-hud cryptblade-hud">
-        <div class="cryptblade-hp"><div id="cryptblade-hp-fill"></div><span id="cryptblade-hp-text">100 / 100</span></div>
-        <span class="hud-item"><span class="hud-label">Floor</span><span id="cryptblade-floor" class="hud-value">Floor 1 — Room 1</span></span>
-        <span class="hud-item"><span class="hud-label">Gold</span><span id="cryptblade-gold" class="hud-value">0 gold</span></span>
-        <div class="cryptblade-dash"><div id="cryptblade-dash-fill"></div></div>
-        <button id="cryptblade-pause-btn" class="btn cryptblade-hud-btn" type="button">Pause</button>
-        <button id="cryptblade-mute-btn" class="btn cryptblade-hud-btn" type="button">Sound: On</button>
-        <button id="cryptblade-exit" class="game-exit" type="button" aria-label="Exit Cryptblade">×</button>
+  <!-- Cryptblade: full-screen game surface. The canvas covers the whole display;
+       HUD and messages float over it. Do NOT wrap this in .game-shell / padded
+       .game-overlay again — that caused the letterboxed, blurry landscape view. -->
+  <div id="cryptblade-overlay" class="cryptblade-overlay hidden" role="dialog" aria-modal="true" aria-label="Cryptblade">
+    <div id="cryptblade-stage" class="cryptblade-stage">
+      <canvas id="cryptblade-canvas" aria-label="Cryptblade playfield"></canvas>
+      <!-- hidden probe: JS reads its computed padding to get resolved safe-area insets in px -->
+      <div id="cryptblade-insets" class="cryptblade-insets" aria-hidden="true"></div>
+
+      <div class="cryptblade-top">
+        <div class="cryptblade-stats">
+          <div class="cryptblade-hp"><div id="cryptblade-hp-fill"></div><span id="cryptblade-hp-text">100 / 100</span></div>
+          <div class="cryptblade-meta">
+            <span id="cryptblade-floor">Floor 1 · Room 1</span>
+            <span id="cryptblade-gold">0 gold</span>
+            <span class="cryptblade-dash"><span id="cryptblade-dash-fill"></span></span>
+          </div>
+        </div>
+        <canvas id="cryptblade-minimap" class="cryptblade-minimap" aria-hidden="true"></canvas>
+        <div class="cryptblade-menu">
+          <button id="cryptblade-mute-btn" class="cryptblade-icon-btn" type="button" aria-label="Toggle sound">♪</button>
+          <button id="cryptblade-pause-btn" class="cryptblade-icon-btn" type="button" aria-label="Pause"><span class="cb-pause-icon" aria-hidden="true"></span></button>
+          <button id="cryptblade-exit" class="cryptblade-icon-btn cryptblade-exit-btn" type="button" aria-label="Exit Cryptblade">×</button>
+        </div>
       </div>
 
-      <div id="cryptblade-stage" class="game-stage">
-        <canvas id="cryptblade-canvas" aria-label="Cryptblade playfield"></canvas>
-
-        <div id="cryptblade-touch-controls">
-          <div class="cryptblade-touch-cluster">
-            <div class="cryptblade-touch-row">
-              <button class="cryptblade-touch-btn" type="button" data-key="turnLeft" aria-label="Rotate left">◀</button>
-              <button class="cryptblade-touch-btn" type="button" data-key="turnRight" aria-label="Rotate right">▶</button>
-            </div>
-            <div class="cryptblade-touch-row">
-              <button class="cryptblade-touch-btn" type="button" data-key="forward" aria-label="Forward">▲</button>
-              <button class="cryptblade-touch-btn" type="button" data-key="reverse" aria-label="Reverse">▼</button>
-            </div>
-          </div>
-          <div class="cryptblade-touch-cluster">
-            <button class="cryptblade-touch-btn cryptblade-touch-btn--attack" type="button" data-action="attack" aria-label="Attack">⚔</button>
-            <button class="cryptblade-touch-btn cryptblade-touch-btn--dash" type="button" data-action="dash" aria-label="Dash">DASH</button>
-          </div>
+      <div id="cryptblade-title" class="cryptblade-message">
+        <h2>Cryptblade</h2>
+        <p class="cryptblade-sub">A dark-fantasy dungeon crawler. Clear each room, claim a relic, descend 9 floors.</p>
+        <div class="cryptblade-legend">
+          <div class="for-touch">Left thumb: drag anywhere to move · Right thumb: tap or hold to slash (auto-aims) · DASH ring: dash</div>
+          <div class="for-kbd">WASD / Arrows — move · Space or click — slash · Shift — dash · P — pause · M — mute</div>
         </div>
+        <p id="cryptblade-best-depth" class="cryptblade-best"></p>
+        <button id="cryptblade-start" class="btn primary" type="button">Enter the Crypt</button>
+      </div>
 
-        <div id="cryptblade-title" class="game-message">
-          <h2>Cryptblade</h2>
-          <p>A dark-fantasy top-down dungeon battler. Clear each room, claim a relic, descend 9 floors.</p>
-          <div class="cryptblade-controls-legend">
-            <div class="kbd-only"><kbd>A</kbd> / <kbd>D</kbd> — Rotate sword</div>
-            <div class="kbd-only"><kbd>W</kbd> — Forward, <kbd>S</kbd> — Reverse</div>
-            <div class="kbd-only"><kbd>Click</kbd> / <kbd>Space</kbd> — Attack</div>
-            <div class="kbd-only"><kbd>Shift</kbd> — Dash &nbsp;·&nbsp; <kbd>P</kbd> — Pause &nbsp;·&nbsp; <kbd>M</kbd> — Mute</div>
-            <div>◀ ▶ rotate · ▲ ▼ drive · ⚔ attack · DASH dash</div>
-          </div>
-          <button id="cryptblade-start" class="btn primary" type="button">Enter the Crypt</button>
-        </div>
+      <div id="cryptblade-relic" class="cryptblade-message hidden">
+        <h2>Choose a Relic</h2>
+        <div id="cryptblade-relic-cards"></div>
+      </div>
 
-        <div id="cryptblade-relic" class="game-message hidden">
-          <h2>Choose a Relic</h2>
-          <div id="cryptblade-relic-cards"></div>
-        </div>
+      <div id="cryptblade-paused" class="cryptblade-message hidden">
+        <h2>Paused</h2>
+        <p>The crypt waits.</p>
+        <button id="cryptblade-resume" class="btn primary" type="button">Resume</button>
+      </div>
 
-        <div id="cryptblade-paused" class="game-message hidden">
-          <h2>Paused</h2>
-          <p>The crypt waits. Resume when you are ready.</p>
-          <button id="cryptblade-resume" class="btn primary" type="button">Resume</button>
-        </div>
-
-        <div id="cryptblade-end" class="game-message hidden">
-          <h2 id="cryptblade-end-title">You Died</h2>
-          <div id="cryptblade-end-stats"></div>
-          <button id="cryptblade-restart" class="btn primary" type="button">Descend Again</button>
-        </div>
+      <div id="cryptblade-end" class="cryptblade-message hidden">
+        <h2 id="cryptblade-end-title">You Died</h2>
+        <div id="cryptblade-end-stats"></div>
+        <button id="cryptblade-restart" class="btn primary" type="button">Descend Again</button>
       </div>
     </div>
   </div>

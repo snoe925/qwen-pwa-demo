@@ -1314,9 +1314,14 @@
     dashBtn.y = cssH - view.safe.b - dashBtn.r - 22;
 
     if (minimapCanvas) {
+      // The minimap is visibility:hidden while a modal is up, so it still has a
+      // CSS box. Fall back to 64x46 if layout reports 0 (e.g. display:none in a
+      // future style change) — a 0x0 backing store makes drawMinimap a no-op.
       var mr = minimapCanvas.getBoundingClientRect();
-      minimapCanvas.width = Math.round(mr.width * dpr);
-      minimapCanvas.height = Math.round(mr.height * dpr);
+      var mw = Math.max(1, Math.round((mr.width || 64) * dpr));
+      var mh = Math.max(1, Math.round((mr.height || 46) * dpr));
+      if (minimapCanvas.width !== mw) minimapCanvas.width = mw;
+      if (minimapCanvas.height !== mh) minimapCanvas.height = mh;
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1704,12 +1709,12 @@
       hpText.textContent = hpStr;
       hpFill.style.width = (clamp(p.hp / p.maxHp, 0, 1) * 100) + '%';
     }
-    var goldStr = p.gold + ' gold';
+    var goldStr = p.gold + 'g';
     if (hudCache.gold !== goldStr) {
       hudCache.gold = goldStr;
       goldText.textContent = goldStr;
     }
-    var floorStr = 'Floor ' + floorNum + ' \u00B7 Room ' + ((displayRoom ? displayRoom.id : 0) + 1);
+    var floorStr = 'Floor ' + floorNum + ' \u00B7 ' + ((displayRoom ? displayRoom.id : 0) + 1) + '/5';
     if (hudCache.floor !== floorStr) {
       hudCache.floor = floorStr;
       floorText.textContent = floorStr;
@@ -1982,7 +1987,8 @@
     ctx.textBaseline = 'alphabetic';
 
     // Floating joystick (left half). Drawn at its touch origin so the thumb
-    // never hides the player.
+    // never hides the player. When idle, show a faint MOVE ring bottom-left so
+    // it is obvious where the movement thumb goes.
     if (stick.active) {
       ctx.save();
       ctx.globalAlpha = 0.5;
@@ -2002,6 +2008,24 @@
       ctx.fillStyle = 'rgba(210,225,255,0.75)';
       ctx.fill();
       ctx.restore();
+    } else {
+      var mx = view.safe.l + 70;
+      var my = view.h - view.safe.b - 96;
+      ctx.save();
+      ctx.globalAlpha = 0.34;
+      ctx.beginPath();
+      ctx.arc(mx, my, 38, 0, PI2);
+      ctx.strokeStyle = 'rgba(180,200,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(180,200,255,0.9)';
+      ctx.font = '700 9px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('MOVE', mx, my);
+      ctx.restore();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
     }
 
     // Attack hint ring (right side) while nothing is held

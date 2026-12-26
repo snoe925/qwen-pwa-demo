@@ -1321,10 +1321,12 @@ body.wave-open {
 
 /* While a modal (title / relic / pause / end) covers the game, hide the stats
    pill and minimap but keep the menu buttons floating above the panel so mute
-   and exit are always reachable. The class is toggled from cryptblade.js. */
+   and exit are always reachable. The class is toggled from cryptblade.js.
+   Use visibility (not display:none) so the canvases keep their CSS layout size
+   and resize() can measure the minimap while the title screen is up. */
 .cryptblade-overlay.cb-modal .cryptblade-stats,
 .cryptblade-overlay.cb-modal .cryptblade-minimap {
-  display: none;
+  visibility: hidden;
 }
 
 .cryptblade-overlay.cb-modal .cryptblade-top {

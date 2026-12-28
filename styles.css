@@ -2048,12 +2048,6 @@ body.game-open .stack-overlay {
   color: var(--text) !important;
 }
 
-.birds-stage-wrap {
-  display: flex;
-  flex-direction: column;
-  min-height: 148px;
-}
-
 .birds-confetti {
   position: absolute;
   inset: 0;
@@ -2074,12 +2068,6 @@ body.game-open .stack-overlay {
   min-height: 44px;
 }
 
-.birds-stage {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 14px 12px 8px;
-}
 
 .birds-term {
   display: flex;
@@ -2160,19 +2148,28 @@ body.game-open .stack-overlay {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex: 1;
+  min-height: 0;
 }
 
 .birds-expr {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: 6px 4px;
-  min-height: 52px;
-  padding: 8px;
+  flex: 1;
+  min-height: 120px;
+  padding: 10px;
   border: 1px dashed var(--border);
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.55);
   touch-action: none;
+  overflow: auto;
+}
+
+.birds-expr .birds-term {
+  width: 100%;
 }
 
 .birds-caret {
@@ -2317,6 +2314,6 @@ body.game-open .stack-overlay {
 
 @media (max-height: 700px) {
   .birds-copy p { font-size: 0.76rem; }
-  .birds-stage-wrap { min-height: 160px; }
+  .birds-expr { min-height: 96px; }
   .birds-bird { min-height: 40px; }
 }

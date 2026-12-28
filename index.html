@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QuickNotes">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <header class="app-header">
@@ -451,24 +451,21 @@
 
       <div id="birds-parts" class="birds-parts hidden"></div>
 
-      <div class="game-stage birds-stage-wrap">
-        <div id="birds-stage" class="birds-stage" aria-live="polite"></div>
+      <div class="birds-builder">
+        <div id="birds-expr" class="birds-expr" aria-label="Current expression" aria-live="polite"></div>
         <p id="birds-caption" class="birds-caption"></p>
         <div id="birds-win" class="birds-win hidden">
           <button id="birds-replay" class="btn" type="button">Replay</button>
           <button id="birds-next" class="btn primary" type="button">Next</button>
         </div>
-        <canvas id="birds-confetti" class="birds-confetti" aria-hidden="true"></canvas>
-        <div id="birds-message" class="game-message">
-          <h2 id="birds-message-title">Birds</h2>
-          <p id="birds-message-text">Arrange combinator birds and watch them reduce.</p>
-          <button id="birds-message-action" class="btn primary" type="button">Start</button>
-        </div>
+        <div id="birds-palette" class="birds-palette" aria-label="Available birds"></div>
       </div>
 
-      <div class="birds-builder">
-        <div id="birds-expr" class="birds-expr" aria-label="Current expression"></div>
-        <div id="birds-palette" class="birds-palette" aria-label="Available birds"></div>
+      <canvas id="birds-confetti" class="birds-confetti" aria-hidden="true"></canvas>
+      <div id="birds-message" class="game-message">
+        <h2 id="birds-message-title">Birds</h2>
+        <p id="birds-message-text">Arrange combinator birds and watch them reduce.</p>
+        <button id="birds-message-action" class="btn primary" type="button">Start</button>
       </div>
 
       <div class="game-controls birds-controls">

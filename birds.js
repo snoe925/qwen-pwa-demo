@@ -511,7 +511,6 @@
   const promptEl = document.getElementById('birds-prompt');
   const partsEl = document.getElementById('birds-parts');
   const mapEl = document.getElementById('birds-map');
-  const stageEl = document.getElementById('birds-stage');
   const captionEl = document.getElementById('birds-caption');
   const exprEl = document.getElementById('birds-expr');
   const paletteEl = document.getElementById('birds-palette');
@@ -691,6 +690,7 @@
   }
 
   function renderExpr() {
+    if (G.playing || G.holdingResult) return;
     clampCaret();
     exprEl.innerHTML = '';
     exprEl.append(caretButton(0));
@@ -767,14 +767,20 @@
   }
 
   function showIdleStage() {
-    stageEl.innerHTML = '';
-    const compiled = compileItems(G.items);
-    const line = document.createElement('div');
-    line.className = 'birds-term';
-    line.textContent = compiled ? 'Press Play to watch the reduction.' : 'Arrange birds, then press Play.';
-    line.classList.add('is-idle');
-    stageEl.append(line);
-    captionEl.textContent = 'The stage shows the reduction. Build the expression below.';
+    captionEl.textContent = compileItems(G.items)
+      ? 'Press Play to reduce this expression.'
+      : 'Fill the blank, then press Play.';
+  }
+
+  function playHost() {
+    let line = exprEl.querySelector('.birds-term');
+    if (!line) {
+      exprEl.innerHTML = '';
+      line = document.createElement('div');
+      line.className = 'birds-term';
+      exprEl.append(line);
+    }
+    return line;
   }
 
   function paintTerm(host, term, redexIds, arrivingIds) {
@@ -976,7 +982,7 @@
 
   function snapshotRects() {
     const map = {};
-    stageEl.querySelectorAll('.birds-token').forEach(function (el) {
+    exprEl.querySelectorAll('.birds-token').forEach(function (el) {
       map[el.dataset.id] = el.getBoundingClientRect();
     });
     return map;
@@ -984,7 +990,7 @@
 
   function animateFrom(prev) {
     if (G.reduceMotion) return;
-    stageEl.querySelectorAll('.birds-token').forEach(function (el) {
+    exprEl.querySelectorAll('.birds-token').forEach(function (el) {
       const before = prev[el.dataset.id];
       const after = el.getBoundingClientRect();
       if (!before) {
@@ -1004,10 +1010,7 @@
 
   async function playTerm(startTerm, token, playerTerm, stopAtDepth) {
     let term = cloneKeep(startTerm);
-    const line = document.createElement('div');
-    line.className = 'birds-term';
-    stageEl.innerHTML = '';
-    stageEl.append(line);
+    const line = playHost();
     if (playerTerm) {
       paintTerm(line, playerTerm, null);
       captionEl.textContent = 'Your birds are ready. The seed arrives next.';
@@ -1052,7 +1055,7 @@
         return { term: term, done: true };
       }
       const keep = collectIds(next, {});
-      stageEl.querySelectorAll('.birds-token').forEach(function (el) {
+      exprEl.querySelectorAll('.birds-token').forEach(function (el) {
         if (keep[el.dataset.id]) return;
         el.classList.add(el.classList.contains('is-atom') ? 'is-leaving' : 'is-consumed');
       });

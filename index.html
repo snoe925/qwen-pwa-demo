@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QuickNotes">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
   <header class="app-header">
@@ -91,6 +91,14 @@
         <p>Rearrange lettered blocks. Five instructions, thirty puzzles.</p>
       </div>
       <button id="open-stack" class="btn primary" type="button">Stack</button>
+    </section>
+
+    <section class="tool-launch card">
+      <div>
+        <h2>Birds</h2>
+        <p>Arrange combinator birds and watch them reduce.</p>
+      </div>
+      <button id="open-birds" class="btn primary" type="button">Birds</button>
     </section>
 
     <section class="composer card">
@@ -423,6 +431,54 @@
     </div>
   </div>
 
+  <div id="birds-overlay" class="game-overlay birds-overlay hidden" role="dialog" aria-modal="true" aria-label="Birds">
+    <div class="game-shell birds-shell">
+      <div class="game-hud">
+        <span class="hud-item">
+          <span class="hud-label">Solved</span>
+          <span id="birds-progress" class="hud-value">0 / 9</span>
+        </span>
+        <button id="birds-exit" class="game-exit" type="button" aria-label="Exit Birds">×</button>
+      </div>
+
+      <div id="birds-map" class="birds-map" role="tablist" aria-label="Challenges"></div>
+
+      <div class="birds-copy">
+        <h2 id="birds-title">The Identity</h2>
+        <p id="birds-goal"></p>
+        <p id="birds-prompt" class="birds-prompt"></p>
+      </div>
+
+      <div id="birds-parts" class="birds-parts hidden"></div>
+
+      <div class="game-stage birds-stage-wrap">
+        <div id="birds-stage" class="birds-stage" aria-live="polite"></div>
+        <p id="birds-caption" class="birds-caption"></p>
+        <div id="birds-message" class="game-message">
+          <h2 id="birds-message-title">Birds</h2>
+          <p id="birds-message-text">Arrange combinator birds and watch them reduce.</p>
+          <button id="birds-message-action" class="btn primary" type="button">Start</button>
+        </div>
+      </div>
+
+      <div class="birds-builder">
+        <div class="birds-builder-head">
+          <span class="hud-label">Expression</span>
+          <span id="birds-preview" class="birds-preview">—</span>
+        </div>
+        <div id="birds-expr" class="birds-expr" aria-label="Current expression"></div>
+        <div id="birds-palette" class="birds-palette" aria-label="Available birds"></div>
+      </div>
+
+      <div class="game-controls birds-controls">
+        <button id="birds-hint" class="btn" type="button">Hint</button>
+        <button id="birds-pack" class="btn hidden" type="button">Pack</button>
+        <button id="birds-clear" class="btn" type="button">Clear</button>
+        <button id="birds-play" class="btn primary" type="button">Play</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
   <script src="game.js"></script>
   <script src="wave.js"></script>
@@ -505,5 +561,6 @@
   </div>
 
   <script src="stack.js"></script>
+  <script src="birds.js"></script>
 </body>
 </html>

@@ -1894,6 +1894,49 @@ body.game-open .stack-overlay {
   color: #666;
 }
 
+.stack-overlay.stack-win .stack-block.is-top {
+  animation: stack-win-pop 0.7s ease;
+}
+
+.stack-overlay.stack-win .stack-program {
+  animation: stack-win-glow 0.7s ease;
+}
+
+@keyframes stack-win-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes stack-win-glow {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.45; }
+}
+
+.stack-win {
+  width: min(320px, 100%);
+  margin-top: 10px;
+  text-align: center;
+}
+
+.stack-win-summary {
+  font-size: 0.78rem;
+  color: #444;
+}
+
+.stack-win-next {
+  min-height: 44px;
+  min-width: 96px;
+  margin-top: 4px;
+  border: 1.5px solid #2a2a2a;
+  background: #fff;
+  color: #2a2a2a;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .stack-result-line {
   margin-top: 8px;
   font-size: 0.9rem;

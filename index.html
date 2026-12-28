@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QuickNotes">
-  <link rel="stylesheet" href="styles.css?v=23">
+  <link rel="stylesheet" href="styles.css?v=24">
 </head>
 <body>
   <header class="app-header">
@@ -463,7 +463,6 @@
       <div id="stack-win" class="stack-win hidden" aria-live="polite">
         <p id="stack-win-summary" class="stack-win-summary"></p>
         <p id="stack-win-marks" class="stack-result-marks"></p>
-        <button id="stack-win-next" class="stack-win-next" type="button">Next</button>
       </div>
 
       <div id="stack-edit" class="stack-edit hidden">
@@ -489,6 +488,9 @@
         <button id="stack-hint-btn" class="stack-text-btn" type="button">Hint</button>
       </div>
     </div>
+
+    <canvas id="stack-confetti" class="stack-confetti" aria-hidden="true"></canvas>
+    <button id="stack-win-next" class="stack-win-next hidden" type="button">Next</button>
 
     <div id="stack-menu" class="stack-sheet hidden">
       <div class="stack-sheet-card">

@@ -66,7 +66,15 @@
     menuBody: document.getElementById('stack-menu-body'),
     win: document.getElementById('stack-win'),
     winSummary: document.getElementById('stack-win-summary'),
-    winMarks: document.getElementById('stack-win-marks')
+    winMarks: document.getElementById('stack-win-marks'),
+    next: document.getElementById('stack-win-next'),
+    confetti: document.getElementById('stack-confetti'),
+    menuBtn: document.getElementById('stack-menu-btn'),
+    reset: document.getElementById('stack-reset'),
+    back: document.getElementById('stack-back'),
+    fwd: document.getElementById('stack-fwd'),
+    run: document.getElementById('stack-run'),
+    hintBtn: document.getElementById('stack-hint-btn')
   };
 
   const G = {
@@ -84,6 +92,8 @@
     peak: 0,
     error: '',
     animating: false,
+    locked: false,
+    confettiRaf: 0,
     challenge: null,
     proven: {},
     progress: loadProgress()
@@ -282,7 +292,9 @@
         caret.className = 'stack-slot is-cursor';
         caret.setAttribute('aria-label', 'Insert here');
         caret.textContent = '[   ]';
+        caret.disabled = G.locked;
         caret.addEventListener('click', function () {
+          if (G.locked) return;
           G.cursor = i;
           G.selected = -1;
           G.playhead = i;
@@ -298,7 +310,9 @@
         if (i < G.playhead) tok.classList.add('is-ran');
         if (G.selected === i) tok.classList.add('is-selected');
         tok.textContent = '[ ' + G.program[i] + ' ]';
+        tok.disabled = G.locked;
         tok.addEventListener('click', function () {
+          if (G.locked) return;
           G.selected = i;
           G.cursor = i + 1;
           G.playhead = i + 1;
@@ -341,6 +355,10 @@
     const buttons = els.keys.querySelectorAll('[data-op]');
     for (let i = 0; i < buttons.length; i++) {
       const op = buttons[i].getAttribute('data-op');
+      if (G.locked) {
+        buttons[i].disabled = true;
+        continue;
+      }
       if (op === 'UNDO') {
         buttons[i].disabled = G.program.length === 0 || G.animating;
         continue;
@@ -381,10 +399,17 @@
     renderProgram();
     renderMarks();
     renderKeys();
-    els.edit.classList.toggle('hidden', G.selected < 0);
+    els.edit.classList.toggle('hidden', G.selected < 0 || G.locked);
     els.hint.textContent = G.hintText || '';
-    const hintBtn = document.getElementById('stack-hint-btn');
-    if (hintBtn) hintBtn.classList.toggle('hidden', G.play === 'sandbox');
+    if (els.hintBtn) {
+      els.hintBtn.classList.toggle('hidden', G.play === 'sandbox');
+      els.hintBtn.disabled = G.locked;
+    }
+    if (els.menuBtn) els.menuBtn.disabled = G.locked;
+    if (els.back) els.back.disabled = G.locked;
+    if (els.fwd) els.fwd.disabled = G.locked;
+    if (els.run) els.run.disabled = G.locked;
+    overlay.classList.toggle('stack-locked', G.locked);
   }
 
   function flashError(msg) {
@@ -444,27 +469,103 @@
       '<span class="on">Solved</span>' +
       '<span class="' + (elegant ? 'on' : '') + '">Elegant</span>' +
       '<span class="' + (efficient ? 'on' : '') + '">Efficient</span>';
-    els.win.classList.add('hidden');
-    overlay.classList.add('stack-win');
-    if (G.winTimer) window.clearTimeout(G.winTimer);
-    G.winTimer = window.setTimeout(function () {
-      overlay.classList.remove('stack-win');
-      els.win.classList.remove('hidden');
-      G.winTimer = 0;
-    }, 700);
+    G.locked = true;
+    G.selected = -1;
+    els.win.classList.remove('hidden');
+    els.next.classList.remove('hidden');
+    burstConfetti();
+    render();
   }
 
   function hideResult() {
-    if (G.winTimer) {
-      window.clearTimeout(G.winTimer);
-      G.winTimer = 0;
-    }
-    overlay.classList.remove('stack-win');
+    G.locked = false;
+    overlay.classList.remove('stack-locked');
     els.win.classList.add('hidden');
+    if (els.next) els.next.classList.add('hidden');
+    stopConfetti();
+  }
+
+  function stopConfetti() {
+    if (G.confettiRaf) {
+      window.cancelAnimationFrame(G.confettiRaf);
+      G.confettiRaf = 0;
+    }
+    if (els.confetti) {
+      const ctx = els.confetti.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, els.confetti.width, els.confetti.height);
+    }
+  }
+
+  function burstConfetti() {
+    const canvas = els.confetti;
+    if (!canvas) return;
+    stopConfetti();
+    const rect = overlay.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ['#c45c4a', '#2f7d6d', '#c4922a', '#5b6bb5', '#1f6b4a', '#e8c65a'];
+    const bits = [];
+    const cx = rect.width / 2;
+    const cy = rect.height * 0.38;
+    for (let i = 0; i < 70; i++) {
+      const angle = (Math.PI * 2 * i) / 70 + Math.random() * 0.3;
+      const speed = 2.2 + Math.random() * 5.4;
+      bits.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2.4,
+        g: 0.08 + Math.random() * 0.06,
+        r: 3 + Math.random() * 4,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        color: colors[i % colors.length],
+        star: i % 3 === 0,
+        life: 1
+      });
+    }
+    const start = performance.now();
+    function frame(now) {
+      const t = (now - start) / 1400;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      for (let i = 0; i < bits.length; i++) {
+        const p = bits[i];
+        p.vy += p.g;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.life = Math.max(0, 1 - t);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        if (p.star) {
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const a = (Math.PI * 2 * k) / 5 - Math.PI / 2;
+            const b = a + Math.PI / 5;
+            ctx.lineTo(Math.cos(a) * p.r * 1.6, Math.sin(a) * p.r * 1.6);
+            ctx.lineTo(Math.cos(b) * p.r * 0.7, Math.sin(b) * p.r * 0.7);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.r, -p.r * 0.45, p.r * 2, p.r * 0.9);
+        }
+        ctx.restore();
+      }
+      if (t < 1) G.confettiRaf = window.requestAnimationFrame(frame);
+      else stopConfetti();
+    }
+    G.confettiRaf = window.requestAnimationFrame(frame);
   }
 
   function insertOp(op) {
-    if (G.animating) return;
+    if (G.locked || G.animating) return;
     if (G.ops.indexOf(op) === -1) return;
     hideResult();
     G.hintText = '';
@@ -490,7 +591,7 @@
   }
 
   function undo() {
-    if (G.animating || !G.program.length) return;
+    if (G.locked || G.animating || !G.program.length) return;
     hideResult();
     const idx = G.selected >= 0 ? G.selected : Math.max(0, G.cursor - 1);
     G.program.splice(idx, 1);
@@ -516,7 +617,7 @@
   }
 
   function stepBy(delta) {
-    if (G.animating) return;
+    if (G.locked || G.animating) return;
     hideResult();
     const next = Math.max(0, Math.min(G.program.length, G.playhead + delta));
     G.playhead = next;
@@ -529,7 +630,7 @@
   }
 
   function runAll() {
-    if (G.animating) return;
+    if (G.locked || G.animating) return;
     hideResult();
     G.playhead = 0;
     G.cursor = 0;
@@ -563,7 +664,7 @@
   }
 
   function moveSelected(delta) {
-    if (G.selected < 0) return;
+    if (G.locked || G.selected < 0) return;
     const j = G.selected + delta;
     if (j < 0 || j >= G.program.length) return;
     const tmp = G.program[G.selected];
@@ -579,7 +680,7 @@
   }
 
   function deleteSelected() {
-    if (G.selected < 0) return;
+    if (G.locked || G.selected < 0) return;
     G.program.splice(G.selected, 1);
     G.cursor = Math.min(G.selected, G.program.length);
     G.selected = -1;
@@ -591,6 +692,7 @@
   }
 
   function giveHint() {
+    if (G.locked) return;
     if (!G.goal) {
       G.hintText = 'Sandbox has no goal.';
       render();
@@ -711,6 +813,7 @@
   }
 
   function openMenu() {
+    if (G.locked) return;
     hideResult();
     renderMenu();
     els.menu.classList.remove('hidden');
@@ -799,7 +902,7 @@
       } else closePanel();
       return;
     }
-    if (G.mode !== 'play' || G.animating) return;
+    if (G.mode !== 'play' || G.animating || G.locked) return;
     const map = { d: 'DUP', x: 'POP', s: 'SWAP', o: 'COPY2', r: 'ROT' };
     const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     if (map[k] && G.ops.indexOf(map[k]) !== -1) {

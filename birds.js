@@ -514,7 +514,6 @@
   const stageEl = document.getElementById('birds-stage');
   const captionEl = document.getElementById('birds-caption');
   const exprEl = document.getElementById('birds-expr');
-  const previewEl = document.getElementById('birds-preview');
   const paletteEl = document.getElementById('birds-palette');
   const playBtn = document.getElementById('birds-play');
   const clearBtn = document.getElementById('birds-clear');
@@ -681,6 +680,7 @@
     slot.type = 'button';
     slot.className = 'birds-caret' + (G.caret === index ? ' is-active' : '');
     slot.dataset.caret = String(index);
+    slot.textContent = G.caret === index ? '?' : '';
     slot.setAttribute('aria-label', 'Insert birds here');
     slot.addEventListener('click', function () {
       if (G.playing) return;
@@ -693,27 +693,43 @@
   function renderExpr() {
     clampCaret();
     exprEl.innerHTML = '';
-    if (!G.items.length) {
-      const empty = document.createElement('p');
-      empty.className = 'birds-empty';
-      empty.textContent = 'Tap a bird to add it. Tap a gap to move the caret. Drag to reorder. Tap a placed bird to remove it.';
-      exprEl.append(empty);
-    } else {
-      exprEl.append(caretButton(0));
-      G.items.forEach(function (item, index) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'birds-chip' + (item.kind === 'group' ? ' is-group' : ' bird-' + item.name);
-        chip.textContent = groupLabel(item);
-        chip.dataset.index = String(index);
-        chip.setAttribute('aria-label', item.kind === 'group' ? 'Packed group ' + groupLabel(item) : BIRDS[item.name].name);
-        bindChip(chip, index);
-        exprEl.append(chip);
-        exprEl.append(caretButton(index + 1));
-      });
+    exprEl.append(caretButton(0));
+    G.items.forEach(function (item, index) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'birds-chip' + (item.kind === 'group' ? ' is-group' : ' bird-' + item.name);
+      chip.textContent = groupLabel(item);
+      chip.dataset.index = String(index);
+      chip.setAttribute('aria-label', item.kind === 'group' ? 'Packed group ' + groupLabel(item) : BIRDS[item.name].name);
+      bindChip(chip, index);
+      exprEl.append(chip);
+      exprEl.append(caretButton(index + 1));
+    });
+    renderGivenArgs();
+  }
+
+  function givenLabel(spec) {
+    if (typeof spec !== 'string') return String(spec);
+    if (/[ ()]/.test(spec)) {
+      try {
+        return show(parseExpr(spec));
+      } catch (err) {
+        return spec;
+      }
     }
-    const compiled = compileItems(G.items);
-    previewEl.textContent = compiled ? show(compiled) : '—';
+    return spec;
+  }
+
+  function renderGivenArgs() {
+    const tests = currentPart().tests;
+    const args = tests && tests[0] ? tests[0].args : [];
+    for (let i = 0; i < args.length; i++) {
+      const given = document.createElement('span');
+      given.className = 'birds-given';
+      given.textContent = givenLabel(args[i]);
+      given.setAttribute('aria-label', 'Given value ' + given.textContent);
+      exprEl.append(given);
+    }
   }
 
   function renderPalette() {
@@ -755,14 +771,10 @@
     const compiled = compileItems(G.items);
     const line = document.createElement('div');
     line.className = 'birds-term';
-    if (!compiled) {
-      line.textContent = 'Arrange birds, then press Play.';
-      line.classList.add('is-idle');
-    } else {
-      paintTerm(line, compiled, null);
-    }
+    line.textContent = compiled ? 'Press Play to watch the reduction.' : 'Arrange birds, then press Play.';
+    line.classList.add('is-idle');
     stageEl.append(line);
-    captionEl.textContent = 'Each bird has a simple rule. Play applies your expression to the test values and reduces it step by step.';
+    captionEl.textContent = 'The stage shows the reduction. Build the expression below.';
   }
 
   function paintTerm(host, term, redexIds, arrivingIds) {

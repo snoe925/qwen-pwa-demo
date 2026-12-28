@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QuickNotes">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
   <header class="app-header">
@@ -460,6 +460,12 @@
       <p id="stack-marks" class="stack-marks"></p>
       <p id="stack-hint" class="stack-hint-line"></p>
 
+      <div id="stack-win" class="stack-win hidden" aria-live="polite">
+        <p id="stack-win-summary" class="stack-win-summary"></p>
+        <p id="stack-win-marks" class="stack-result-marks"></p>
+        <button id="stack-win-next" class="stack-win-next" type="button">Next</button>
+      </div>
+
       <div id="stack-edit" class="stack-edit hidden">
         <button id="stack-move-left" class="stack-text-btn" type="button">Move ◀</button>
         <button id="stack-move-right" class="stack-text-btn" type="button">Move ▶</button>
@@ -469,9 +475,9 @@
       <div id="stack-keys" class="stack-keys">
         <button type="button" data-op="DUP">DUP</button>
         <button type="button" data-op="SWAP">SWAP</button>
-        <button type="button" data-op="DROP">DROP</button>
+        <button type="button" data-op="POP">POP</button>
         <button type="button" data-op="ROT">ROT</button>
-        <button type="button" data-op="OVER">OVER</button>
+        <button type="button" data-op="COPY2">COPY2</button>
         <button type="button" data-op="UNDO">UNDO</button>
       </div>
 
@@ -494,16 +500,6 @@
       </div>
     </div>
 
-    <div id="stack-result" class="stack-sheet hidden">
-      <div class="stack-sheet-card">
-        <h2>Solved</h2>
-        <div id="stack-result-body"></div>
-        <div class="stack-sheet-actions">
-          <button id="stack-result-stay" class="stack-text-btn" type="button">Keep editing</button>
-          <button id="stack-result-next" class="stack-text-btn" type="button">Next</button>
-        </div>
-      </div>
-    </div>
   </div>
 
   <script src="stack.js"></script>

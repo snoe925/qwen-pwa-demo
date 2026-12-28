@@ -5,7 +5,7 @@
   if (!overlay) return;
 
   const STORE_KEY = 'quicknotes.stack.v1';
-  const OPS = ['DUP', 'DROP', 'SWAP', 'OVER', 'ROT'];
+  const OPS = ['DUP', 'POP', 'SWAP', 'COPY2', 'ROT'];
   const ALL_OPS = OPS.slice();
   const COLORS = {
     A: '#c45c4a',
@@ -18,34 +18,34 @@
 
   const LEVELS = [
     { title: 'Duplicate', blurb: 'DUP copies the top block.', start: ['A'], goal: ['A', 'A'], ops: ['DUP'] },
-    { title: 'Discard', blurb: 'DROP removes the top block.', start: ['A', 'B'], goal: ['A'], ops: ['DROP'] },
+    { title: 'Discard', blurb: 'POP removes the top block.', start: ['A', 'B'], goal: ['A'], ops: ['POP'] },
     { title: 'Exchange', blurb: 'SWAP trades the top two blocks.', start: ['A', 'B'], goal: ['B', 'A'], ops: ['SWAP'] },
-    { title: 'Copy under', blurb: 'OVER copies the second block onto the top.', start: ['A', 'B'], goal: ['A', 'B', 'A'], ops: ['OVER'] },
+    { title: 'Copy under', blurb: 'COPY2 copies the second block onto the top.', start: ['A', 'B'], goal: ['A', 'B', 'A'], ops: ['COPY2'] },
     { title: 'Rotate', blurb: 'ROT cycles the top three. The third block rises.', start: ['A', 'B', 'C'], goal: ['B', 'C', 'A'], ops: ['ROT'] },
-    { title: 'Keep the top', blurb: 'Swap, then drop, to keep only the old top.', start: ['A', 'B'], goal: ['B'], ops: ['DROP', 'SWAP'] },
+    { title: 'Keep the top', blurb: 'Swap, then pop, to keep only the old top.', start: ['A', 'B'], goal: ['B'], ops: ['POP', 'SWAP'] },
     { title: 'Copy a pair', blurb: 'Two identical instructions can duplicate a pair.', start: ['A', 'B'], goal: ['A', 'B', 'A', 'B'], ops: ALL_OPS },
     { title: 'Reverse three', blurb: 'Turn a three-block stack around.', start: ['A', 'B', 'C'], goal: ['C', 'B', 'A'], ops: ALL_OPS },
     { title: 'Copy beneath', blurb: 'Leave a copy of the bottom block under the top.', start: ['A', 'B'], goal: ['A', 'A', 'B'], ops: ALL_OPS },
-    { title: 'Drop the middle', blurb: 'Remove the buried block and keep the ends.', start: ['A', 'B', 'C'], goal: ['A', 'C'], ops: ALL_OPS },
+    { title: 'Pop the middle', blurb: 'Remove the buried block and keep the ends.', start: ['A', 'B', 'C'], goal: ['A', 'C'], ops: ALL_OPS },
     { title: 'The other way', blurb: 'ROT twice cycles the stack the other direction.', start: ['A', 'B', 'C'], goal: ['C', 'A', 'B'], ops: ALL_OPS },
     { title: 'Tuck a copy', blurb: 'Put a copy of the top under the other block.', start: ['A', 'B'], goal: ['B', 'A', 'B'], ops: ALL_OPS },
     { title: 'Swap the crest', blurb: 'On three blocks, bring the middle to the top.', start: ['A', 'B', 'C'], goal: ['B', 'A', 'C'], ops: ALL_OPS },
-    { title: 'Peel and swap', blurb: 'Drop the lid, then swap what remains.', start: ['A', 'B', 'C'], goal: ['B', 'A'], ops: ALL_OPS },
+    { title: 'Peel and swap', blurb: 'Pop the lid, then swap what remains.', start: ['A', 'B', 'C'], goal: ['B', 'A'], ops: ALL_OPS },
     { title: 'Save the ends', blurb: 'Keep the bottom and the top, lose the middle.', start: ['A', 'B', 'C'], goal: ['C', 'A'], ops: ALL_OPS },
     { title: 'Only the top moves', blurb: 'SWAP and ROT touch the top three. The bottom stays put.', start: ['A', 'B', 'C', 'D'], goal: ['A', 'D', 'C', 'B'], ops: ALL_OPS },
-    { title: 'Peel the lid', blurb: 'Drop the top, then rotate what is left.', start: ['A', 'B', 'C', 'D'], goal: ['B', 'C', 'A'], ops: ALL_OPS },
-    { title: 'Pair on a tower', blurb: 'OVER OVER still copies a pair, even on a taller stack.', start: ['A', 'B', 'C'], goal: ['A', 'B', 'C', 'B', 'C'], ops: ALL_OPS },
+    { title: 'Peel the lid', blurb: 'Pop the top, then rotate what is left.', start: ['A', 'B', 'C', 'D'], goal: ['B', 'C', 'A'], ops: ALL_OPS },
+    { title: 'Pair on a tower', blurb: 'COPY2 COPY2 still copies a pair, even on a taller stack.', start: ['A', 'B', 'C'], goal: ['A', 'B', 'C', 'B', 'C'], ops: ALL_OPS },
     { title: 'Mirror a pair', blurb: 'Copy the pair, then swap the new top.', start: ['A', 'B'], goal: ['A', 'B', 'B', 'A'], ops: ALL_OPS },
     { title: 'Dig to C', blurb: 'Clear down to the block you need.', start: ['A', 'B', 'C'], goal: ['C'], ops: ALL_OPS },
     { title: 'Twin crests', blurb: 'Isolate C, then duplicate it.', start: ['A', 'B', 'C'], goal: ['C', 'C'], ops: ALL_OPS },
     { title: 'Keep the middle', blurb: 'Find B and leave two copies.', start: ['A', 'B', 'C'], goal: ['B', 'B'], ops: ALL_OPS },
-    { title: 'Palindrome', blurb: 'Drop first, then mirror the remaining pair.', start: ['A', 'B', 'C'], goal: ['A', 'B', 'B', 'A'], ops: ALL_OPS },
+    { title: 'Palindrome', blurb: 'Pop first, then mirror the remaining pair.', start: ['A', 'B', 'C'], goal: ['A', 'B', 'B', 'A'], ops: ALL_OPS },
     { title: 'Lift D', blurb: 'Bring the buried top block down to a shorter stack.', start: ['A', 'B', 'C', 'D'], goal: ['D', 'A', 'B'], ops: ALL_OPS },
-    { title: 'Reverse under the lid', blurb: 'Drop D, then reverse the three below.', start: ['A', 'B', 'C', 'D'], goal: ['C', 'B', 'A'], ops: ALL_OPS },
+    { title: 'Reverse under the lid', blurb: 'Pop D, then reverse the three below.', start: ['A', 'B', 'C', 'D'], goal: ['C', 'B', 'A'], ops: ALL_OPS },
     { title: 'Buried pair', blurb: 'Clear B, then copy the pair that remains.', start: ['A', 'B', 'C'], goal: ['A', 'C', 'A', 'C'], ops: ALL_OPS },
     { title: 'Pair of pairs', blurb: 'ROT can lift a copy into place for a second pair.', start: ['A', 'B'], goal: ['B', 'A', 'A', 'B'], ops: ALL_OPS },
     { title: 'Twin palindrome', blurb: 'A longer copy-and-swap puzzle.', start: ['A', 'B', 'C'], goal: ['C', 'A', 'C', 'A'], ops: ALL_OPS },
-    { title: 'Three from four', blurb: 'Drop and rotate until D sits under the rest.', start: ['A', 'B', 'C', 'D'], goal: ['D', 'B', 'A'], ops: ALL_OPS },
+    { title: 'Three from four', blurb: 'Pop and rotate until D sits under the rest.', start: ['A', 'B', 'C', 'D'], goal: ['D', 'B', 'A'], ops: ALL_OPS },
     { title: 'Hold the crest', blurb: 'A six-instruction finish. Copy the pair after you isolate it.', start: ['A', 'B', 'C'], goal: ['C', 'B', 'B', 'C'], ops: ALL_OPS }
   ];
 
@@ -64,8 +64,9 @@
     hint: document.getElementById('stack-hint'),
     menu: document.getElementById('stack-menu'),
     menuBody: document.getElementById('stack-menu-body'),
-    result: document.getElementById('stack-result'),
-    resultBody: document.getElementById('stack-result-body')
+    win: document.getElementById('stack-win'),
+    winSummary: document.getElementById('stack-win-summary'),
+    winMarks: document.getElementById('stack-win-marks')
   };
 
   const G = {
@@ -135,7 +136,7 @@
       s.push(s[n - 1]);
       return { ok: true, stack: s };
     }
-    if (op === 'DROP') {
+    if (op === 'POP') {
       if (n < 1) return { ok: false, error: 'STACK UNDERFLOW' };
       s.pop();
       return { ok: true, stack: s };
@@ -147,7 +148,7 @@
       s[n - 2] = t;
       return { ok: true, stack: s };
     }
-    if (op === 'OVER') {
+    if (op === 'COPY2') {
       if (n < 2) return { ok: false, error: 'STACK UNDERFLOW' };
       s.push(s[n - 2]);
       return { ok: true, stack: s };
@@ -432,26 +433,34 @@
       G.progress.lastLevel = G.levelIndex;
       saveProgress();
     }
-    showResult(len, peak, targets, elegant, efficient);
+    celebrateWin(len, peak, targets, elegant, efficient);
   }
 
-  function showResult(len, peak, targets, elegant, efficient) {
+  function celebrateWin(len, peak, targets, elegant, efficient) {
     const opt = targets ? targets.len : '?';
     const peakT = targets ? targets.peak : '?';
-    els.resultBody.innerHTML =
-      '<p class="stack-result-line">Your program: <strong>' + len + '</strong></p>' +
-      '<p class="stack-result-line">Optimal: <strong>' + opt + '</strong></p>' +
-      '<p class="stack-result-line">Peak height: <strong>' + peak + '</strong> · target ' + peakT + '</p>' +
-      '<p class="stack-result-marks">' +
+    els.winSummary.textContent = 'Your program: ' + len + ' · Optimal: ' + opt + ' · Peak ' + peak + ' / ' + peakT;
+    els.winMarks.innerHTML =
       '<span class="on">Solved</span>' +
       '<span class="' + (elegant ? 'on' : '') + '">Elegant</span>' +
-      '<span class="' + (efficient ? 'on' : '') + '">Efficient</span>' +
-      '</p>';
-    els.result.classList.remove('hidden');
+      '<span class="' + (efficient ? 'on' : '') + '">Efficient</span>';
+    els.win.classList.add('hidden');
+    overlay.classList.add('stack-win');
+    if (G.winTimer) window.clearTimeout(G.winTimer);
+    G.winTimer = window.setTimeout(function () {
+      overlay.classList.remove('stack-win');
+      els.win.classList.remove('hidden');
+      G.winTimer = 0;
+    }, 700);
   }
 
   function hideResult() {
-    els.result.classList.add('hidden');
+    if (G.winTimer) {
+      window.clearTimeout(G.winTimer);
+      G.winTimer = 0;
+    }
+    overlay.classList.remove('stack-win');
+    els.win.classList.add('hidden');
   }
 
   function insertOp(op) {
@@ -750,8 +759,7 @@
     moveSelected(1);
   });
   document.getElementById('stack-delete').addEventListener('click', deleteSelected);
-  document.getElementById('stack-result-stay').addEventListener('click', hideResult);
-  document.getElementById('stack-result-next').addEventListener('click', function () {
+  document.getElementById('stack-win-next').addEventListener('click', function () {
     hideResult();
     if (G.play === 'campaign' && G.levelIndex < LEVELS.length - 1 && G.levelIndex + 1 < G.progress.unlocked) {
       startLevel(G.levelIndex + 1);
@@ -786,14 +794,13 @@
   window.addEventListener('keydown', function (ev) {
     if (overlay.classList.contains('hidden')) return;
     if (ev.key === 'Escape') {
-      if (!els.result.classList.contains('hidden')) hideResult();
-      else if (!els.menu.classList.contains('hidden') && G.mode === 'play') {
+      if (!els.menu.classList.contains('hidden') && G.mode === 'play') {
         els.menu.classList.add('hidden');
       } else closePanel();
       return;
     }
     if (G.mode !== 'play' || G.animating) return;
-    const map = { d: 'DUP', x: 'DROP', s: 'SWAP', o: 'OVER', r: 'ROT' };
+    const map = { d: 'DUP', x: 'POP', s: 'SWAP', o: 'COPY2', r: 'ROT' };
     const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     if (map[k] && G.ops.indexOf(map[k]) !== -1) {
       ev.preventDefault();

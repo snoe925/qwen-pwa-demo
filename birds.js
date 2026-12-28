@@ -6,13 +6,25 @@
      left-associative lists of birds and packed groups. */
 
   const BIRDS = {
-    S: { name: 'Starling', rule: 'S x y z  →  x z (y z)', blurb: 'Copies the third argument and hands it to both of the first two.' },
-    K: { name: 'Kestrel', rule: 'K x y  →  x', blurb: 'Keeps the first argument and discards the second.' },
-    I: { name: 'Identity', rule: 'I x  →  x', blurb: 'Returns its argument unchanged.' },
-    C: { name: 'Cardinal', rule: 'C x y z  →  x z y', blurb: 'Swaps the last two arguments.' },
-    B: { name: 'Bluebird', rule: 'B x y z  →  x (y z)', blurb: 'Composes: applies y to z, then x to that result.' },
-    W: { name: 'Warbler', rule: 'W x y  →  x y y', blurb: 'Duplicates its second argument.' },
-    M: { name: 'Mockingbird', rule: 'M x  →  x x', blurb: 'Feeds an argument to itself.' }
+    S: { name: 'Starling', rule: 'S x y z → x z (y z)', blurb: 'Copies the third argument and hands it to both of the first two.', example: 'S K K x → K x (K x) → x' },
+    K: { name: 'Kestrel', rule: 'K x y → x', blurb: 'Keeps the first argument and discards the second.', example: 'K red blue → red' },
+    I: { name: 'Identity', rule: 'I x → x', blurb: 'Returns its argument unchanged.', example: 'I apple → apple' },
+    C: { name: 'Cardinal', rule: 'C x y z → x z y', blurb: 'Swaps the last two arguments.', example: 'C I left right → right left' },
+    B: { name: 'Bluebird', rule: 'B x y z → x (y z)', blurb: 'Composes: applies y to z, then x to that result.', example: 'B f g x → f (g x)' },
+    W: { name: 'Warbler', rule: 'W x y → x y y', blurb: 'Duplicates its second argument.', example: 'W I x → x x' },
+    M: { name: 'Mockingbird', rule: 'M x → x x', blurb: 'Feeds an argument to itself.', example: 'M x → x x' }
+  };
+
+  const SHORT_TITLES = {
+    identity: 'Identity',
+    reverse: 'Reverse',
+    duplicate: 'Duplicate',
+    booleans: 'Booleans',
+    logic: 'Logic',
+    numerals: 'Numerals',
+    addition: 'Addition',
+    recursion: 'Recursion',
+    fixedpoint: 'Fixed point'
   };
 
   const ARITY = { I: 1, K: 2, S: 3, C: 3, B: 3, W: 2, M: 1 };
@@ -138,17 +150,58 @@
     return null;
   }
 
-  function reduceFully(term, limit) {
+  function termTooLarge(term, limit) {
+    if (!term) return false;
+    let count = 0;
+    const stack = [term];
+    while (stack.length) {
+      const cur = stack.pop();
+      count += 1;
+      if (count > limit) return true;
+      if (cur.t === 'app') {
+        stack.push(cur.fn);
+        stack.push(cur.arg);
+      }
+    }
+    return false;
+  }
+
+  function reduceFully(term, limit, nodeLimit) {
     let cur = cloneKeep(term);
     const steps = [cloneKeep(cur)];
     const cap = limit || 400;
     for (let i = 0; i < cap; i++) {
+      if (nodeLimit && termTooLarge(cur, nodeLimit)) {
+        return { term: cur, steps: steps, done: false };
+      }
       const next = reduceOnce(cur);
       if (!next) return { term: cur, steps: steps, done: true };
       cur = next;
       steps.push(cloneKeep(cur));
     }
     return { term: cur, steps: steps, done: false };
+  }
+
+  function traceTerm(term, limit, stopAtDepth, nodeLimit) {
+    let cur = cloneKeep(term);
+    const steps = [];
+    const cap = limit || 120;
+    for (let i = 0; i <= cap; i++) {
+      const reached = stopAtDepth && churchDepth(cur, 'step') >= stopAtDepth;
+      const found = locate(cur);
+      if (reached || !found) {
+        steps.push(cloneKeep(cur));
+        return { steps: steps, done: true };
+      }
+      if (i === cap || (nodeLimit && termTooLarge(cur, nodeLimit))) {
+        steps.push(cloneKeep(cur));
+        return { steps: steps, done: false };
+      }
+      steps.push(cloneKeep(cur));
+      cur = reduceOnce(cur);
+      if (!cur) return { steps: steps, done: true };
+    }
+    return { steps: steps, done: false };
   }
 
   function parseExpr(src) {
@@ -226,6 +279,7 @@
     for (let i = 0; i < cap; i++) {
       best = Math.max(best, churchDepth(cur, 'step'));
       if (best >= 3) return { ok: true, depth: best, steps: i };
+      if (termTooLarge(cur, 20000)) break;
       const next = reduceOnce(cur);
       if (!next) break;
       cur = next;
@@ -439,21 +493,21 @@
   ];
 
   const HINTS = {
-    identity: 'Try the Starling, then two Kestrels. S copies the seed; each Kestrel can keep that copy and drop a spare.',
-    reverse: 'The Cardinal swaps its last two arguments. Pair it with Identity so the function being swapped is “do nothing”.',
-    duplicate: 'The Warbler repeats its second argument. Identity can be the function that receives the repeated seed.',
-    booleans: 'True can be a single Kestrel. False can be Kestrel applied to Identity: the first choice is ignored.',
-    logic: 'NOT can send a boolean the two choices in reverse order. AND and OR are short Starling patterns: S S K and S I I.',
-    numerals: 'Zero is K I. One is I. Two is S B I. For three, pack S B I, then put S B in front of that group.',
-    addition: 'plus m n = m (S B) n. The Cardinal and Identity can feed the successor bird S B to the first numeral.',
+    identity: 'S K K is the classic identity bird. The Starling shares the seed with two Kestrels; the outer Kestrel keeps the seed and drops the spare.',
+    reverse: 'C I reverses two arguments. The Cardinal swaps them and Identity passes the result through unchanged.',
+    duplicate: 'W I repeats one argument twice. The Warbler duplicates the seed and Identity keeps each copy intact.',
+    booleans: 'True is K. False is K I: it discards the first choice and keeps the second.',
+    logic: 'NOT is C. For AND, try S S K. For OR, try S I I.',
+    numerals: 'Zero is K I, one is I, and two is S B I. For three, group S B I, then put S and B in front of that group.',
+    addition: 'Build C I (S B): group S B, then put C and I in front of that group.',
     recursion: 'S I I takes one argument and applies it to itself.',
-    fixedpoint: 'A compact Y is S (K (S I I)) (S (S (K S) K) (K (S I I))). Pack each inner group before placing it.'
+    fixedpoint: 'Build from the inside out. Group S I I first. A compact Y is S (K (S I I)) (S (S (K S) K) (K (S I I))). Select neighbouring pieces and Group them at each level.'
   };
 
   function runTest(player, test) {
     if (test.fixedPoint) return checkFixedPoint(player, 90);
     const applied = applyArgs(player, test.args);
-    const reduced = reduceFully(applied, 400);
+    const reduced = reduceFully(applied, 240, 4000);
     if (!reduced.done) return { ok: false, reason: 'diverge', got: show(reduced.term), steps: reduced.steps };
     const expect = parseExpr(test.expect);
     const ok = equal(reduced.term, expect);
@@ -472,6 +526,7 @@
 
   const Engine = {
     BIRDS: BIRDS,
+    SHORT_TITLES: SHORT_TITLES,
     CHALLENGES: CHALLENGES,
     HINTS: HINTS,
     comb: comb,
@@ -483,6 +538,7 @@
     compileItems: compileItems,
     reduceOnce: reduceOnce,
     reduceFully: reduceFully,
+    traceTerm: traceTerm,
     locate: locate,
     applyArgs: applyArgs,
     runTest: runTest,
@@ -497,64 +553,120 @@
   }
   root.BirdsEngine = Engine;
 
+
+
+
   if (typeof document === 'undefined') return;
 
   const overlay = document.getElementById('birds-overlay');
   if (!overlay) return;
 
   const STORE_KEY = 'quicknotes.birds.v1';
+  const MAX_LEAVES = 32;
+  const PLAY_SPEEDS = [
+    { label: '0.5×', delay: 900 },
+    { label: '1×', delay: 450 },
+    { label: '2×', delay: 225 }
+  ];
+
   const openBtn = document.getElementById('open-birds');
   const exitBtn = document.getElementById('birds-exit');
+  const guideBtn = document.getElementById('birds-guide-btn');
+  const guidePanel = document.getElementById('birds-guide-panel');
+  const guideClose = document.getElementById('birds-guide-close');
+  const guideBody = document.getElementById('birds-guide-body');
   const progressEl = document.getElementById('birds-progress');
   const titleEl = document.getElementById('birds-title');
   const goalEl = document.getElementById('birds-goal');
   const promptEl = document.getElementById('birds-prompt');
   const partsEl = document.getElementById('birds-parts');
   const mapEl = document.getElementById('birds-map');
-  const captionEl = document.getElementById('birds-caption');
+  const stageLabelEl = document.getElementById('birds-stage-label');
+  const caseEl = document.getElementById('birds-case');
   const exprEl = document.getElementById('birds-expr');
+  const testbarEl = document.getElementById('birds-testbar');
+  const selectionBarEl = document.getElementById('birds-selection-bar');
+  const selectNoteEl = document.getElementById('birds-select-note');
+  const selectActionsEl = document.getElementById('birds-select-actions');
+  const moveLeftBtn = document.getElementById('birds-move-left');
+  const moveRightBtn = document.getElementById('birds-move-right');
+  const groupBtn = document.getElementById('birds-group');
+  const ungroupBtn = document.getElementById('birds-ungroup');
+  const deleteBtn = document.getElementById('birds-delete');
+  const ruleEl = document.getElementById('birds-rule');
+  const captionEl = document.getElementById('birds-caption');
+  const hintEl = document.getElementById('birds-hint');
+  const verdictEl = document.getElementById('birds-verdict');
+  const verdictTitleEl = document.getElementById('birds-verdict-title');
+  const verdictTextEl = document.getElementById('birds-verdict-text');
+  const verdictEditBtn = document.getElementById('birds-verdict-edit');
+  const verdictReplayBtn = document.getElementById('birds-verdict-replay');
+  const verdictNextBtn = document.getElementById('birds-verdict-next');
+  const paletteWrapEl = document.getElementById('birds-palette-wrap');
   const paletteEl = document.getElementById('birds-palette');
-  const playBtn = document.getElementById('birds-play');
+  const editControlsEl = document.getElementById('birds-edit-controls');
+  const playControlsEl = document.getElementById('birds-play-controls');
+  const undoBtn = document.getElementById('birds-undo');
+  const redoBtn = document.getElementById('birds-redo');
+  const hintBtn = document.getElementById('birds-hint-btn');
   const clearBtn = document.getElementById('birds-clear');
-  const packBtn = document.getElementById('birds-pack');
-  const hintBtn = document.getElementById('birds-hint');
-  const winEl = document.getElementById('birds-win');
-  const replayBtn = document.getElementById('birds-replay');
-  const nextBtn = document.getElementById('birds-next');
+  const playBtn = document.getElementById('birds-play');
+  const backStepBtn = document.getElementById('birds-back-step');
+  const toggleBtn = document.getElementById('birds-toggle');
+  const nextStepBtn = document.getElementById('birds-next-step');
+  const speedBtn = document.getElementById('birds-speed');
+  const resultBtn = document.getElementById('birds-result-btn');
+  const editsBtn = document.getElementById('birds-edit');
   const confettiEl = document.getElementById('birds-confetti');
-  const messageEl = document.getElementById('birds-message');
-  const messageTitle = document.getElementById('birds-message-title');
-  const messageText = document.getElementById('birds-message-text');
-  const messageAction = document.getElementById('birds-message-action');
 
   const G = {
-    mode: 'idle',
+    mode: 'edit',
     challenge: 0,
     part: 0,
     items: [],
     caret: 0,
+    selected: [],
     solved: {},
-    playing: false,
-    playToken: 0,
-    drag: null,
+    undo: [],
+    redo: [],
+    hintOpen: false,
+    guideOpen: false,
+    judge: null,
+    playback: null,
+    speed: 1,
+    timeoutId: 0,
+    timerToken: 0,
     reduceMotion: false,
-    holdingResult: false,
     confettiRaf: 0
-  };
-
-  const PACE = {
-    intro: 900,
-    seed: 800,
-    hold: 1100,
-    highlight: 900,
-    leave: 460,
-    settle: 900,
-    finish: 1400
   };
 
   function clampCaret() {
     if (G.caret < 0) G.caret = 0;
     if (G.caret > G.items.length) G.caret = G.items.length;
+  }
+
+  function cloneItems(items) {
+    return items.map(function (item) {
+      if (item.kind === 'group') {
+        return { kind: 'group', id: item.id, items: cloneItems(item.items) };
+      }
+      return { kind: 'bird', name: item.name, id: item.id };
+    });
+  }
+
+  function snapshotItems() {
+    return cloneItems(G.items);
+  }
+
+  function pushUndo() {
+    G.undo.push(snapshotItems());
+    if (G.undo.length > 40) G.undo.shift();
+    G.redo = [];
+  }
+
+  function resetHistory() {
+    G.undo = [];
+    G.redo = [];
   }
 
   function readStore() {
@@ -613,99 +725,9 @@
     return { kind: 'bird', name: name, id: nid() };
   }
 
-  function renderMap() {
-    mapEl.innerHTML = '';
-    CHALLENGES.forEach(function (challenge, index) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'birds-map-btn';
-      btn.textContent = String(index + 1);
-      btn.setAttribute('aria-label', challenge.title);
-      if (index === G.challenge) btn.classList.add('is-current');
-      if (challengeSolved(challenge)) btn.classList.add('is-solved');
-      if (!unlockedIndex(index)) {
-        btn.disabled = true;
-        btn.classList.add('is-locked');
-      }
-      btn.addEventListener('click', function () {
-        if (!unlockedIndex(index) || G.playing) return;
-        G.challenge = index;
-        G.part = 0;
-        G.items = [];
-        G.caret = 0;
-        writeStore();
-        hideMessage();
-        hideWin();
-        renderAll();
-      });
-      mapEl.append(btn);
-    });
-  }
-
-  function renderParts() {
-    const challenge = currentChallenge();
-    partsEl.innerHTML = '';
-    if (challenge.parts.length < 2) {
-      partsEl.classList.add('hidden');
-      return;
-    }
-    partsEl.classList.remove('hidden');
-    challenge.parts.forEach(function (part, index) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'birds-part-btn';
-      btn.textContent = part.label;
-      if (index === G.part) btn.classList.add('is-current');
-      if (G.solved[partKey(challenge, part)]) btn.classList.add('is-solved');
-      btn.addEventListener('click', function () {
-        if (G.playing) return;
-        G.part = index;
-        G.items = [];
-        G.caret = 0;
-        writeStore();
-        renderAll();
-      });
-      partsEl.append(btn);
-    });
-  }
-
   function groupLabel(item) {
     if (item.kind === 'bird') return item.name;
     return '(' + item.items.map(groupLabel).join(' ') + ')';
-  }
-
-  function caretButton(index) {
-    const slot = document.createElement('button');
-    slot.type = 'button';
-    slot.className = 'birds-caret' + (G.caret === index ? ' is-active' : '');
-    slot.dataset.caret = String(index);
-    slot.textContent = G.caret === index ? '?' : '';
-    slot.setAttribute('aria-label', 'Insert birds here');
-    slot.addEventListener('click', function () {
-      if (G.playing) return;
-      G.caret = index;
-      renderExpr();
-    });
-    return slot;
-  }
-
-  function renderExpr() {
-    if (G.playing || G.holdingResult) return;
-    clampCaret();
-    exprEl.innerHTML = '';
-    exprEl.append(caretButton(0));
-    G.items.forEach(function (item, index) {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'birds-chip' + (item.kind === 'group' ? ' is-group' : ' bird-' + item.name);
-      chip.textContent = groupLabel(item);
-      chip.dataset.index = String(index);
-      chip.setAttribute('aria-label', item.kind === 'group' ? 'Packed group ' + groupLabel(item) : BIRDS[item.name].name);
-      bindChip(chip, index);
-      exprEl.append(chip);
-      exprEl.append(caretButton(index + 1));
-    });
-    renderGivenArgs();
   }
 
   function givenLabel(spec) {
@@ -720,158 +742,42 @@
     return spec;
   }
 
-  function renderGivenArgs() {
-    const tests = currentPart().tests;
-    const args = tests && tests[0] ? tests[0].args : [];
-    for (let i = 0; i < args.length; i++) {
-      const given = document.createElement('span');
-      given.className = 'birds-given';
-      given.textContent = givenLabel(args[i]);
-      given.setAttribute('aria-label', 'Given value ' + given.textContent);
-      exprEl.append(given);
-    }
+  function testSummary(test) {
+    if (test.fixedPoint) return test.args.map(givenLabel).join(' ') + ' keeps unrolling';
+    const args = test.args.map(givenLabel).join(' ');
+    return (args ? args + ' → ' : '') + givenLabel(test.expect);
   }
 
-  function renderPalette() {
-    const challenge = currentChallenge();
-    paletteEl.innerHTML = '';
-    challenge.birds.forEach(function (letter) {
-      const bird = BIRDS[letter];
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'birds-bird bird-' + letter;
-      btn.innerHTML = '<span class="birds-letter">' + letter + '</span><span class="birds-name">' + bird.name + '</span>';
-      btn.setAttribute('aria-label', bird.name + '. ' + bird.rule);
-      btn.title = bird.rule + ' — ' + bird.blurb;
-        btn.addEventListener('click', function () {
-        if (G.playing) return;
-        if (leafCount(G.items) >= 28) return;
-        clampCaret();
-        hideWin();
-        G.items.splice(G.caret, 0, newBird(letter));
-        G.caret += 1;
-        renderExpr();
-        showIdleStage();
-      });
-      paletteEl.append(btn);
-    });
-    packBtn.classList.toggle('hidden', !challenge.pack);
-  }
-
-  function renderHud() {
-    const solvedCount = CHALLENGES.filter(challengeSolved).length;
-    progressEl.textContent = solvedCount + ' / ' + CHALLENGES.length;
-    titleEl.textContent = currentChallenge().title;
-    goalEl.textContent = currentChallenge().goal;
-    promptEl.textContent = currentPart().prompt;
-  }
-
-  function showIdleStage() {
-    captionEl.textContent = compileItems(G.items)
-      ? 'Press Play to reduce this expression.'
-      : 'Fill the blank, then press Play.';
-  }
-
-  function playHost() {
-    let line = exprEl.querySelector('.birds-term');
-    if (!line) {
-      exprEl.innerHTML = '';
-      line = document.createElement('div');
-      line.className = 'birds-term';
-      exprEl.append(line);
-    }
-    return line;
-  }
-
-  function paintTerm(host, term, redexIds, arrivingIds) {
-    host.innerHTML = '';
-    const bits = [];
-    flatten(term, bits, true);
-    bits.forEach(function (bit) {
-      const el = document.createElement('span');
-      if (bit.kind === 'gap') {
-        el.className = 'birds-gap';
-        el.textContent = ' ';
-      } else if (bit.kind === 'paren') {
-        el.className = 'birds-paren';
-        el.textContent = bit.text;
-      } else {
-        el.className = 'birds-token' + (bit.t === 'atom' ? ' is-atom' : ' bird-' + bit.name);
-        el.dataset.id = bit.id;
-        el.textContent = bit.name;
-        if (redexIds && redexIds[bit.id]) el.classList.add('is-redex');
-        if (arrivingIds && arrivingIds[bit.id]) el.classList.add('is-arriving');
+  function selectionRange() {
+    if (!G.selected.length) return null;
+    const sel = G.selected.slice().sort(function (a, b) { return a - b; });
+    let contiguous = true;
+    for (let i = 1; i < sel.length; i++) {
+      if (sel[i] !== sel[i - 1] + 1) {
+        contiguous = false;
+        break;
       }
-      host.append(el);
-    });
-  }
-
-  function flatten(term, out, top) {
-    if (term.t !== 'app') {
-      out.push(term);
-      return;
     }
-    flatten(term.fn, out, false);
-    out.push({ kind: 'gap' });
-    if (term.arg.t === 'app') {
-      out.push({ kind: 'paren', text: '(' });
-      flatten(term.arg, out, true);
-      out.push({ kind: 'paren', text: ')' });
-    } else {
-      flatten(term.arg, out, true);
+    return { sel: sel, start: sel[0], end: sel[sel.length - 1], contiguous: contiguous };
+  }
+
+  function nextTarget() {
+    if (G.part < currentChallenge().parts.length - 1) {
+      return { kind: 'part', label: 'Next part' };
     }
-  }
-
-  function collectIds(term, into) {
-    if (!term) return into;
-    if (term.t === 'app') {
-      collectIds(term.fn, into);
-      collectIds(term.arg, into);
-    } else if (term.id) {
-      into[term.id] = true;
+    if (G.challenge < CHALLENGES.length - 1 && unlockedIndex(G.challenge + 1)) {
+      return { kind: 'challenge', label: 'Next challenge' };
     }
-    return into;
+    return null;
   }
 
-  function redexIdMap(term) {
-    const found = locate(term);
-    if (!found) return null;
-    const ids = {};
-    ids[found.head.id] = true;
-    for (let i = 0; i < found.need; i++) collectIds(found.args[i], ids);
-    return { ids: ids, bird: found.head.name };
-  }
-
-  function renderAll() {
-    renderHud();
-    renderMap();
-    renderParts();
-    renderPalette();
-    renderExpr();
-    if (!G.playing && !G.holdingResult) showIdleStage();
-  }
-
-  function showMessage(title, text, action) {
-    messageTitle.textContent = title;
-    messageText.textContent = text;
-    messageAction.textContent = action;
-    messageEl.classList.remove('hidden');
-  }
-
-  function hideMessage() {
-    messageEl.classList.add('hidden');
-  }
-
-  function wait(ms) {
-    return new Promise(function (resolve) {
-      window.setTimeout(resolve, ms);
-    });
-  }
-
-  function hideWin() {
-    if (winEl) winEl.classList.add('hidden');
-    G.holdingResult = false;
-    stopConfetti();
+  function stopPlaybackTimer() {
+    if (G.timeoutId) {
+      window.clearTimeout(G.timeoutId);
+      G.timeoutId = 0;
+    }
+    G.timerToken += 1;
+    if (G.playback) G.playback.playing = false;
   }
 
   function stopConfetti() {
@@ -892,6 +798,7 @@
     confettiEl.width = Math.max(1, Math.floor(rect.width * dpr));
     confettiEl.height = Math.max(1, Math.floor(rect.height * dpr));
     const ctx = confettiEl.getContext('2d');
+    if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const colors = ['#fbbf24', '#34d399', '#818cf8', '#f472b6', '#38bdf8', '#fb7185'];
     const bits = [];
@@ -951,268 +858,813 @@
     G.confettiRaf = window.requestAnimationFrame(frame);
   }
 
-  function showWin(nextLabel) {
-    G.holdingResult = true;
-    nextBtn.textContent = nextLabel || 'Next';
-    nextBtn.classList.toggle('hidden', !nextLabel);
-    winEl.classList.remove('hidden');
-    burstConfetti();
+  function renderHud() {
+    const solvedCount = CHALLENGES.filter(challengeSolved).length;
+    progressEl.textContent = solvedCount + ' / ' + CHALLENGES.length + ' solved';
+    titleEl.textContent = currentChallenge().title;
+    goalEl.textContent = currentChallenge().goal;
+    promptEl.textContent = currentPart().prompt;
+  }
+
+  function renderMap() {
+    mapEl.innerHTML = '';
+    let currentBtn = null;
+    CHALLENGES.forEach(function (challenge, index) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'birds-map-btn';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', index === G.challenge ? 'true' : 'false');
+      btn.textContent = (index + 1) + ' · ' + (SHORT_TITLES[challenge.id] || challenge.title);
+      btn.setAttribute('aria-label', (challengeSolved(challenge) ? 'Solved. ' : '') + challenge.title + (unlockedIndex(index) ? '' : ' (locked)'));
+      if (index === G.challenge) {
+        btn.classList.add('is-current');
+        currentBtn = btn;
+      }
+      if (challengeSolved(challenge)) btn.classList.add('is-solved');
+      if (!unlockedIndex(index)) {
+        btn.disabled = true;
+        btn.classList.add('is-locked');
+      }
+      btn.addEventListener('click', function () {
+        if (!unlockedIndex(index)) return;
+        if (index === G.challenge) {
+          if (G.mode === 'play') returnToEdit();
+          return;
+        }
+        loadChallenge(index);
+      });
+      mapEl.append(btn);
+    });
+    if (currentBtn) {
+      const center = currentBtn.offsetLeft - mapEl.offsetLeft - (mapEl.clientWidth - currentBtn.offsetWidth) / 2;
+      mapEl.scrollLeft = Math.max(0, center);
+    }
+  }
+
+  function renderParts() {
+    const challenge = currentChallenge();
+    partsEl.innerHTML = '';
+    if (challenge.parts.length < 2) {
+      partsEl.classList.add('hidden');
+      return;
+    }
+    partsEl.classList.remove('hidden');
+    challenge.parts.forEach(function (part, index) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'birds-part-btn';
+      btn.textContent = part.label;
+      btn.setAttribute('aria-pressed', index === G.part ? 'true' : 'false');
+      if (index === G.part) btn.classList.add('is-current');
+      if (G.solved[partKey(challenge, part)]) btn.classList.add('is-solved');
+      btn.addEventListener('click', function () {
+        if (index === G.part) {
+          if (G.mode === 'play') returnToEdit();
+          return;
+        }
+        G.part = index;
+        resetWorkspace();
+        writeStore();
+        renderAll();
+      });
+      partsEl.append(btn);
+    });
+  }
+
+  function renderPalette() {
+    const challenge = currentChallenge();
+    paletteEl.innerHTML = '';
+    challenge.birds.forEach(function (letter) {
+      const bird = BIRDS[letter];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'birds-bird bird-' + letter;
+      btn.innerHTML = '<span class="birds-bird-head"><span class="birds-letter bird-' + letter + '">' + letter +
+        '</span><span class="birds-name">' + bird.name + '</span></span>' +
+        '<span class="birds-bird-rule">' + bird.rule + '</span>';
+      btn.setAttribute('aria-label', bird.name + ' (' + letter + '). ' + bird.rule + '. ' + bird.blurb);
+      btn.addEventListener('click', function () {
+        insertBird(letter);
+      });
+      paletteEl.append(btn);
+    });
+  }
+
+  function renderTests() {
+    testbarEl.innerHTML = '';
+    const inPlay = G.mode === 'play' && G.judge && G.playback;
+    const part = currentPart();
+    part.tests.forEach(function (test, index) {
+      const chip = document.createElement(inPlay ? 'button' : 'span');
+      chip.className = 'birds-test-chip';
+      if (inPlay) {
+        chip.type = 'button';
+        const result = G.judge.results[index];
+        const good = !!(result && result.ok);
+        chip.classList.add(good ? 'is-ok' : 'is-bad');
+        if (index === G.playback.testIndex) {
+          chip.classList.add('is-active');
+          chip.setAttribute('aria-current', 'true');
+        }
+        chip.setAttribute('aria-label', 'Test ' + (index + 1) + ', ' + (good ? 'passes' : 'fails') + '. ' + testSummary(test));
+        chip.addEventListener('click', function () {
+          inspectTest(index);
+        });
+      } else {
+        chip.setAttribute('aria-label', 'Test ' + (index + 1) + '. ' + testSummary(test));
+      }
+      const num = document.createElement('span');
+      num.className = 'birds-test-mark';
+      if (inPlay) {
+        const result = G.judge.results[index];
+        num.textContent = (result && result.ok ? '✓' : '✗') + ' ' + (index + 1);
+      } else {
+        num.textContent = 'Test ' + (index + 1);
+      }
+      const sum = document.createElement('span');
+      sum.textContent = testSummary(test);
+      chip.append(num, sum);
+      testbarEl.append(chip);
+    });
+  }
+
+  function renderSelectionBar() {
+    G.selected = G.selected.filter(function (i) {
+      return i >= 0 && i < G.items.length;
+    });
+    const range = selectionRange();
+    const count = range ? range.sel.length : 0;
+    selectActionsEl.classList.toggle('hidden', count === 0);
+    if (!count) {
+      selectNoteEl.textContent = 'Tap a gap to move the cursor · tap a placed bird to select it.';
+      return;
+    }
+    if (!range.contiguous) {
+      selectNoteEl.textContent = selectActionCount(count) + ' Select neighbouring birds to group or move them together.';
+    } else if (count === 1) {
+      const item = G.items[range.start];
+      if (item && item.kind === 'group') {
+        selectNoteEl.textContent = 'Group selected. Ungroup opens it; arrows move it.';
+      } else {
+        selectNoteEl.textContent = '1 bird selected. Arrows move it; Delete removes it.';
+      }
+    } else {
+      selectNoteEl.textContent = count + ' birds selected. Group keeps them together as one argument.';
+    }
+    moveLeftBtn.disabled = !range.contiguous || range.start <= 0;
+    moveRightBtn.disabled = !range.contiguous || range.end >= G.items.length - 1;
+    groupBtn.disabled = !range.contiguous || count < 2;
+    ungroupBtn.disabled = !(count === 1 && G.items[range.start] && G.items[range.start].kind === 'group');
+    deleteBtn.disabled = false;
+  }
+
+  function selectActionCount(count) {
+    return count + ' selected.';
+  }
+
+  function renderEditCaption() {
+    if (!G.items.length) {
+      captionEl.textContent = 'Tap a bird below to start. Then press Play to test your expression.';
+      return;
+    }
+    if (G.selected.length) {
+      captionEl.textContent = 'Tap Group to make selected neighbours act as one argument, or Delete to remove them.';
+      return;
+    }
+    const n = currentPart().tests.length;
+    captionEl.textContent = 'Press Play to test ' + n + ' case' + (n === 1 ? '' : 's') + '. Expressions apply from left to right.';
+  }
+
+  function renderHint() {
+    if (!G.hintOpen) {
+      hintEl.classList.add('hidden');
+      hintBtn.textContent = 'Hint';
+      hintBtn.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    hintBtn.textContent = 'Hide';
+    hintBtn.setAttribute('aria-expanded', 'true');
+    hintEl.innerHTML = '';
+    const label = document.createElement('strong');
+    label.textContent = 'Hint';
+    const text = document.createElement('span');
+    text.textContent = HINTS[currentChallenge().id] || 'Watch how each bird copies, drops, or rearranges its arguments.';
+    hintEl.append(label, text);
+    hintEl.classList.remove('hidden');
+  }
+
+  function caretButton(index) {
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.className = 'birds-caret' + (G.caret === index ? ' is-active' : '');
+    slot.dataset.caret = String(index);
+    slot.textContent = G.caret === index ? '+' : '';
+    slot.setAttribute('aria-label', index === 0 ? 'Insert at start' : index === G.items.length ? 'Insert at end' : 'Insert here');
+    slot.addEventListener('click', function () {
+      if (G.mode !== 'edit') return;
+      G.caret = index;
+      G.selected = [];
+      renderEditStage();
+    });
+    return slot;
+  }
+
+  function renderEditStage() {
+    clampCaret();
+    G.selected = G.selected.filter(function (i) {
+      return i >= 0 && i < G.items.length;
+    });
+    const keepTop = exprEl.scrollTop;
+    const keepLeft = exprEl.scrollLeft;
+    exprEl.innerHTML = '';
+    if (!G.items.length) {
+      const empty = document.createElement('span');
+      empty.className = 'birds-empty';
+      empty.textContent = 'Your expression is empty. Tap a bird below to add one.';
+      exprEl.append(empty);
+    }
+    exprEl.append(caretButton(0));
+    G.items.forEach(function (item, index) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'birds-chip' + (item.kind === 'group' ? ' is-group' : ' bird-' + item.name);
+      chip.textContent = groupLabel(item);
+      chip.dataset.index = String(index);
+      const isSelected = G.selected.indexOf(index) !== -1;
+      if (isSelected) chip.classList.add('is-selected');
+      chip.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      chip.setAttribute('aria-label', item.kind === 'group'
+        ? 'Group ' + groupLabel(item) + '. Tap to select.'
+        : BIRDS[item.name].name + ' ' + item.name + '. Tap to select.');
+      chip.addEventListener('click', function () {
+        toggleSelect(index);
+      });
+      exprEl.append(chip, caretButton(index + 1));
+    });
+    exprEl.scrollTop = keepTop;
+    exprEl.scrollLeft = keepLeft;
+    stageLabelEl.textContent = 'Your expression';
+    caseEl.textContent = currentPart().tests.length === 1 ? '1 test case' : currentPart().tests.length + ' test cases';
+    renderTests();
+    renderSelectionBar();
+    renderEditCaption();
+    renderHint();
+    ruleEl.innerHTML = '';
+    ruleEl.classList.add('hidden');
+    verdictEl.classList.add('hidden');
+    promptEl.classList.remove('hidden');
+    selectionBarEl.classList.remove('hidden');
+    paletteWrapEl.classList.remove('hidden');
+    editControlsEl.classList.remove('hidden');
+    playControlsEl.classList.add('hidden');
+    undoBtn.disabled = G.undo.length === 0;
+    redoBtn.disabled = G.redo.length === 0;
+  }
+
+  function paintTerm(host, term, redexIds) {
+    host.innerHTML = '';
+    const bits = [];
+    flatten(term, bits, true);
+    bits.forEach(function (bit) {
+      const el = document.createElement('span');
+      if (bit.kind === 'gap') {
+        el.className = 'birds-gap';
+        el.textContent = ' ';
+      } else if (bit.kind === 'paren') {
+        el.className = 'birds-paren';
+        el.textContent = bit.text;
+      } else {
+        el.className = 'birds-token' + (bit.t === 'atom' ? ' is-atom' : ' bird-' + bit.name);
+        el.dataset.id = bit.id;
+        el.textContent = bit.name;
+        if (redexIds && redexIds[bit.id]) el.classList.add('is-redex');
+      }
+      host.append(el);
+    });
+  }
+
+  function flatten(term, out) {
+    if (term.t !== 'app') {
+      out.push(term);
+      return;
+    }
+    flatten(term.fn, out);
+    out.push({ kind: 'gap' });
+    if (term.arg.t === 'app') {
+      out.push({ kind: 'paren', text: '(' });
+      flatten(term.arg, out);
+      out.push({ kind: 'paren', text: ')' });
+    } else {
+      flatten(term.arg, out);
+    }
+  }
+
+  function collectIds(term, into) {
+    if (!term) return into;
+    if (term.t === 'app') {
+      collectIds(term.fn, into);
+      collectIds(term.arg, into);
+    } else if (term.id) {
+      into[term.id] = true;
+    }
+    return into;
+  }
+
+  function redexIdMap(term) {
+    const found = locate(term);
+    if (!found) return null;
+    const ids = {};
+    ids[found.head.id] = true;
+    for (let i = 0; i < found.need; i++) collectIds(found.args[i], ids);
+    return { ids: ids, bird: found.head.name };
+  }
+
+  function renderRule(info) {
+    ruleEl.innerHTML = '';
+    const badge = document.createElement('span');
+    badge.className = 'birds-rule-letter bird-' + info.bird;
+    badge.textContent = info.bird;
+    const code = document.createElement('span');
+    code.className = 'birds-rule-code';
+    code.textContent = BIRDS[info.bird].name + ' · ' + BIRDS[info.bird].rule;
+    const plain = document.createElement('span');
+    plain.className = 'birds-rule-plain';
+    plain.textContent = CAPTION[info.bird] || '';
+    ruleEl.append(badge, code, plain);
+    ruleEl.classList.remove('hidden');
+  }
+
+  function failureMessage(result, test, index) {
+    if (result && result.reason === 'diverge') {
+      return 'Test ' + (index + 1) + ' kept reducing and did not settle.';
+    }
+    if (test.fixedPoint) {
+      return 'Test ' + (index + 1) + ': step stopped before it could unroll three times.';
+    }
+    return 'Test ' + (index + 1) + ': got ' + ((result && result.got) || '?') + ', expected ' + test.expect + '.';
+  }
+
+  function renderVerdict() {
+    if (!G.judge || G.mode !== 'play') {
+      verdictEl.classList.add('hidden');
+      return;
+    }
+    const ok = G.judge.ok;
+    verdictEl.classList.remove('hidden');
+    verdictEl.classList.toggle('is-ok', ok);
+    verdictEl.classList.toggle('is-bad', !ok);
+    if (ok) {
+      const n = currentPart().tests.length;
+      verdictTitleEl.textContent = 'Solved';
+      verdictTextEl.textContent = n === 1
+        ? 'The expression reduces to the expected result.'
+        : 'All ' + n + ' tests reduce to their expected results.';
+    } else {
+      const index = G.judge.firstFail;
+      verdictTitleEl.textContent = 'Not quite yet';
+      verdictTextEl.textContent = failureMessage(G.judge.results[index], currentPart().tests[index], index);
+    }
+    const target = nextTarget();
+    verdictNextBtn.classList.toggle('hidden', !(ok && target));
+    verdictNextBtn.textContent = target ? target.label : 'Next';
+    verdictReplayBtn.classList.remove('hidden');
+    verdictEditBtn.classList.remove('hidden');
+  }
+
+  function renderPlayback() {
+    if (!G.judge || !G.playback) {
+      renderEditStage();
+      return;
+    }
+    const pb = G.playback;
+    const part = currentPart();
+    const test = part.tests[pb.testIndex];
+    const result = G.judge.results[pb.testIndex];
+    const steps = pb.trace.steps;
+    const atEnd = pb.step === steps.length - 1;
+    const term = steps[pb.step];
+    const info = redexIdMap(term);
+    const keepTop = exprEl.scrollTop;
+    const keepLeft = exprEl.scrollLeft;
+    exprEl.innerHTML = '';
+    const line = document.createElement('div');
+    line.className = 'birds-term';
+    exprEl.append(line);
+    paintTerm(line, term, info && !(atEnd && pb.trace.done) ? info.ids : null);
+    exprEl.scrollTop = keepTop;
+    exprEl.scrollLeft = keepLeft;
+    stageLabelEl.textContent = 'Reduction';
+    caseEl.textContent = 'Test ' + (pb.testIndex + 1) + ' of ' + part.tests.length + ' · step ' + pb.step + ' of ' + (steps.length - 1);
+    renderTests();
+    ruleEl.innerHTML = '';
+    ruleEl.classList.add('hidden');
+    if (atEnd && pb.trace.done) {
+      if (test.fixedPoint) {
+        captionEl.textContent = result.ok
+          ? 'step now nests three deep and keeps unrolling. Fixed point found.'
+          : 'This stopped before step could unroll three times.';
+      } else if (result.ok) {
+        captionEl.textContent = 'Reduces to ' + show(term) + '. Test ' + (pb.testIndex + 1) + ' passes.';
+      } else {
+        captionEl.textContent = 'Reduces to ' + show(term) + '. Expected ' + test.expect + '.';
+      }
+    } else if (atEnd && !pb.trace.done) {
+      captionEl.textContent = 'Still reducing after ' + (steps.length - 1) + ' steps. This expression has not settled.';
+      if (info) renderRule(info);
+    } else if (info) {
+      renderRule(info);
+      captionEl.textContent = 'Step ' + (pb.step + 1) + ' of ' + (steps.length - 1) + '. ' + (CAPTION[info.bird] || 'Reducing…');
+    } else {
+      captionEl.textContent = 'The expression cannot reduce further.';
+    }
+    promptEl.classList.add('hidden');
+    selectionBarEl.classList.add('hidden');
+    paletteWrapEl.classList.add('hidden');
+    hintEl.classList.add('hidden');
+    editControlsEl.classList.add('hidden');
+    playControlsEl.classList.remove('hidden');
+    backStepBtn.disabled = pb.step <= 0;
+    nextStepBtn.disabled = atEnd;
+    resultBtn.disabled = atEnd;
+    toggleBtn.textContent = pb.playing ? 'Pause' : (atEnd ? 'Replay' : 'Play');
+    speedBtn.textContent = PLAY_SPEEDS[G.speed].label;
+    speedBtn.setAttribute('aria-label', 'Playback speed ' + PLAY_SPEEDS[G.speed].label + '. Tap to change.');
+    renderVerdict();
+  }
+
+  function renderAll() {
+    renderHud();
+    renderMap();
+    renderParts();
+    renderPalette();
+    if (G.mode === 'play' && G.judge) renderPlayback();
+    else renderEditStage();
+  }
+
+
+  function toggleSelect(index) {
+    if (G.mode !== 'edit') return;
+    const pos = G.selected.indexOf(index);
+    if (pos >= 0) G.selected.splice(pos, 1);
+    else G.selected.push(index);
+    G.selected.sort(function (a, b) { return a - b; });
+    renderEditStage();
+  }
+
+  function insertBird(letter) {
+    if (G.mode !== 'edit' || !BIRDS[letter]) return;
+    if (leafCount(G.items) >= MAX_LEAVES) {
+      captionEl.textContent = 'This expression is full (' + MAX_LEAVES + ' birds max). Delete a bird to add another.';
+      return;
+    }
+    pushUndo();
+    clampCaret();
+    G.items.splice(G.caret, 0, newBird(letter));
+    G.caret += 1;
+    G.selected = [];
+    renderEditStage();
+  }
+
+  function deleteSelected() {
+    if (G.mode !== 'edit' || !G.selected.length) return;
+    pushUndo();
+    const sel = G.selected.slice().sort(function (a, b) { return b - a; });
+    const first = sel[sel.length - 1];
+    sel.forEach(function (index) {
+      G.items.splice(index, 1);
+    });
+    G.caret = Math.min(first, G.items.length);
+    G.selected = [];
+    renderEditStage();
+  }
+
+  function deleteBackward() {
+    if (G.mode !== 'edit') return;
+    if (G.selected.length) {
+      deleteSelected();
+      return;
+    }
+    if (G.caret <= 0) return;
+    pushUndo();
+    G.items.splice(G.caret - 1, 1);
+    G.caret -= 1;
+    renderEditStage();
+  }
+
+  function doUndo() {
+    if (G.mode !== 'edit' || !G.undo.length) return;
+    G.redo.push(snapshotItems());
+    G.items = G.undo.pop();
+    G.selected = [];
+    clampCaret();
+    renderEditStage();
+  }
+
+  function doRedo() {
+    if (G.mode !== 'edit' || !G.redo.length) return;
+    G.undo.push(snapshotItems());
+    G.items = G.redo.pop();
+    G.selected = [];
+    clampCaret();
+    renderEditStage();
+  }
+
+  function clearAll() {
+    if (G.mode !== 'edit' || !G.items.length) return;
+    pushUndo();
+    G.items = [];
+    G.caret = 0;
+    G.selected = [];
+    renderEditStage();
+  }
+
+  function moveSelected(delta) {
+    if (G.mode !== 'edit') return;
+    const range = selectionRange();
+    if (!range || !range.contiguous) return;
+    const to = range.start + delta;
+    if (to < 0 || range.end + delta >= G.items.length) return;
+    pushUndo();
+    const block = G.items.splice(range.start, range.sel.length);
+    G.items.splice.apply(G.items, [to, 0].concat(block));
+    G.selected = range.sel.map(function (_, i) { return to + i; });
+    G.caret = to + range.sel.length;
+    renderEditStage();
+  }
+
+  function groupSelected() {
+    if (G.mode !== 'edit') return;
+    const range = selectionRange();
+    if (!range || !range.contiguous || range.sel.length < 2) return;
+    pushUndo();
+    const wrapped = G.items.slice(range.start, range.end + 1);
+    G.items.splice.apply(G.items, [range.start, wrapped.length].concat([{ kind: 'group', id: nid(), items: wrapped }]));
+    G.selected = [range.start];
+    G.caret = range.start + 1;
+    renderEditStage();
+  }
+
+  function ungroupSelected() {
+    if (G.mode !== 'edit') return;
+    const range = selectionRange();
+    if (!range || range.sel.length !== 1) return;
+    const item = G.items[range.start];
+    if (!item || item.kind !== 'group') return;
+    pushUndo();
+    G.items.splice.apply(G.items, [range.start, 1].concat(item.items));
+    G.selected = [];
+    G.caret = range.start + item.items.length;
+    renderEditStage();
+  }
+
+  function toggleHint() {
+    if (G.mode !== 'edit') return;
+    G.hintOpen = !G.hintOpen;
+    renderHint();
+  }
+
+  function buildGuide() {
+    const available = currentChallenge().birds;
+    let html = '<section class="birds-guide-intro">' +
+      '<p>Birds are tiny functions. Each takes the arguments to its right, then copies, drops, or rearranges them. Your expression is applied to the fixed test inputs, then reduced one step at a time.</p>' +
+      '<ol class="birds-guide-steps">' +
+      '<li>Tap a combinator card to insert it at the <strong>+</strong> cursor. Tap a gap to move the cursor.</li>' +
+      '<li>Tap a placed bird to select it. Select neighbours, then tap <strong>Group</strong> when they must act as one argument; <strong>Ungroup</strong> opens a group again.</li>' +
+      '<li>Press <strong>Play</strong>. Every test is checked immediately. Tap any test pill to inspect it, and use Back, Next, Result, and speed while watching the reduction.</li>' +
+      '</ol></section>' +
+      '<p class="birds-guide-subhead">Combinator reference</p>' +
+      '<div class="birds-guide-grid">';
+    Object.keys(BIRDS).forEach(function (letter) {
+      const bird = BIRDS[letter];
+      const inSet = available.indexOf(letter) !== -1;
+      html += '<article class="birds-guide-card' + (inSet ? ' is-available' : '') + '">' +
+        '<div class="birds-guide-card-head"><span class="birds-letter bird-' + letter + '">' + letter + '</span><strong>' + bird.name + '</strong>' +
+        (inSet ? '<span class="birds-guide-badge">In this puzzle</span>' : '') + '</div>' +
+        '<code class="birds-guide-rule">' + bird.rule + '</code>' +
+        '<p>' + bird.blurb + '</p>' +
+        '<p class="birds-guide-example"><span>Example</span>' + bird.example + '</p>' +
+        '</article>';
+    });
+    html += '</div>' +
+      '<p class="birds-guide-foot">Expressions are left-associative: <code>S K K x</code> means <code>((S K) K) x</code>. Reductions always take the leftmost, outermost bird first.</p>';
+    guideBody.innerHTML = html;
+  }
+
+  function openGuide() {
+    buildGuide();
+    if (G.mode === 'play' && G.playback && G.playback.playing) {
+      stopPlaybackTimer();
+      renderPlayback();
+    }
+    G.guideOpen = true;
+    guidePanel.classList.remove('hidden');
+    guideBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function hideGuide() {
+    G.guideOpen = false;
+    guidePanel.classList.add('hidden');
+    guideBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function resetWorkspace() {
+    stopPlaybackTimer();
+    G.mode = 'edit';
+    G.items = [];
+    G.caret = 0;
+    G.selected = [];
+    G.judge = null;
+    G.playback = null;
+    G.hintOpen = false;
+    resetHistory();
+    stopConfetti();
+    hideGuide();
+    verdictEl.classList.add('hidden');
+  }
+
+  function loadChallenge(index) {
+    G.challenge = index;
+    G.part = 0;
+    resetWorkspace();
+    writeStore();
+    renderAll();
+  }
+
+  function returnToEdit() {
+    stopPlaybackTimer();
+    stopConfetti();
+    G.mode = 'edit';
+    G.judge = null;
+    G.playback = null;
+    G.selected = [];
+    renderAll();
   }
 
   function advanceAfterWin() {
-    hideWin();
-    const challenge = currentChallenge();
-    if (G.part < challenge.parts.length - 1) {
+    if (!G.judge || !G.judge.ok) return;
+    const target = nextTarget();
+    if (!target) return;
+    if (target.kind === 'part') {
       G.part += 1;
-      G.items = [];
-      G.caret = 0;
-      writeStore();
-      renderAll();
-      return;
-    }
-    if (G.challenge < CHALLENGES.length - 1 && unlockedIndex(G.challenge + 1)) {
+    } else {
       G.challenge += 1;
       G.part = 0;
-      G.items = [];
-      G.caret = 0;
-      writeStore();
-      renderAll();
     }
+    resetWorkspace();
+    writeStore();
+    renderAll();
   }
 
-  function snapshotRects() {
-    const map = {};
-    exprEl.querySelectorAll('.birds-token').forEach(function (el) {
-      map[el.dataset.id] = el.getBoundingClientRect();
-    });
-    return map;
-  }
-
-  function animateFrom(prev) {
-    if (G.reduceMotion) return;
-    exprEl.querySelectorAll('.birds-token').forEach(function (el) {
-      const before = prev[el.dataset.id];
-      const after = el.getBoundingClientRect();
-      if (!before) {
-        el.classList.add(el.classList.contains('is-atom') ? 'is-copy' : 'is-fresh');
-        return;
+  function traceForCase(compiled, test, result) {
+    if (!test.fixedPoint && result && result.steps && result.steps.length) {
+      if (result.reason === 'diverge') {
+        return { steps: result.steps.slice(0, 81), done: false };
       }
-      const dx = before.left - after.left;
-      const dy = before.top - after.top;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-      el.style.transition = 'none';
-      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      void el.offsetWidth;
-      el.style.transition = 'transform 280ms ease';
-      el.style.transform = '';
-    });
-  }
-
-  async function playTerm(startTerm, token, playerTerm, stopAtDepth) {
-    let term = cloneKeep(startTerm);
-    const line = playHost();
-    if (playerTerm) {
-      paintTerm(line, playerTerm, null);
-      captionEl.textContent = 'Your birds are ready. The seed arrives next.';
-      await wait(PACE.intro);
-      if (token !== G.playToken) return { stopped: true };
-      const known = collectIds(playerTerm, {});
-      const arriving = {};
-      const all = collectIds(term, {});
-      Object.keys(all).forEach(function (id) {
-        if (!known[id]) arriving[id] = true;
-      });
-      paintTerm(line, term, null, arriving);
-      captionEl.textContent = 'The seed arrives.';
-      await wait(PACE.seed);
-    } else {
-      paintTerm(line, term, null);
-      await wait(PACE.hold);
+      return { steps: result.steps, done: true };
     }
-    if (token !== G.playToken) return { stopped: true };
-    for (let step = 0; step < 48; step++) {
-      if (token !== G.playToken) return { stopped: true };
-      if (stopAtDepth && churchDepth(term, 'step') >= stopAtDepth) {
-        captionEl.textContent = 'step keeps being applied.';
-        await wait(PACE.finish);
-        return { term: term, done: true };
-      }
-      const info = redexIdMap(term);
-      if (!info) {
-        await wait(PACE.finish);
-        return { term: term, done: true };
-      }
-      paintTerm(line, term, null);
-      await wait(PACE.hold);
-      if (token !== G.playToken) return { stopped: true };
-      paintTerm(line, term, info.ids);
-      captionEl.textContent = CAPTION[info.bird] || 'Reducing…';
-      await wait(PACE.highlight);
-      if (token !== G.playToken) return { stopped: true };
-      const next = reduceOnce(term);
-      if (!next) {
-        await wait(PACE.finish);
-        return { term: term, done: true };
-      }
-      const keep = collectIds(next, {});
-      exprEl.querySelectorAll('.birds-token').forEach(function (el) {
-        if (keep[el.dataset.id]) return;
-        el.classList.add(el.classList.contains('is-atom') ? 'is-leaving' : 'is-consumed');
-      });
-      await wait(PACE.leave);
-      if (token !== G.playToken) return { stopped: true };
-      const prev = snapshotRects();
-      term = next;
-      paintTerm(line, term, null);
-      animateFrom(prev);
-      await wait(PACE.settle);
-    }
-    await wait(PACE.finish);
-    return { term: term, done: false };
+    return traceTerm(applyArgs(compiled, test.args), 120, test.fixedPoint ? 3 : 0, 12000);
   }
 
-  async function onPlay() {
-    if (G.playing) return;
-    const compiled = compileItems(G.items);
-    if (!compiled) {
-      captionEl.textContent = 'Add at least one bird before playing.';
+  function scheduleTick() {
+    if (!G.playback || !G.playback.playing) return;
+    if (G.timeoutId) window.clearTimeout(G.timeoutId);
+    const token = ++G.timerToken;
+    G.timeoutId = window.setTimeout(function () {
+      if (token !== G.timerToken) return;
+      G.timeoutId = 0;
+      stepForward(true);
+    }, PLAY_SPEEDS[G.speed].delay);
+  }
+
+  function showCase(index, autoplay) {
+    stopPlaybackTimer();
+    const test = currentPart().tests[index];
+    const result = G.judge.results[index];
+    const trace = traceForCase(G.judge.compiled, test, result);
+    G.playback = {
+      testIndex: index,
+      trace: trace,
+      step: 0,
+      playing: false
+    };
+    G.mode = 'play';
+    if (autoplay && trace.steps.length > 1 && trace.steps.length <= 30) {
+      G.playback.playing = true;
+    }
+    renderPlayback();
+    if (G.playback.playing) scheduleTick();
+  }
+
+  function inspectTest(index) {
+    if (!G.judge) return;
+    showCase(index, true);
+  }
+
+  function stepForward(auto) {
+    if (!G.playback) return;
+    if (G.timeoutId) {
+      window.clearTimeout(G.timeoutId);
+      G.timeoutId = 0;
+    }
+    G.timerToken += 1;
+    const pb = G.playback;
+    if (pb.step >= pb.trace.steps.length - 1) {
+      pb.playing = false;
+      renderPlayback();
       return;
     }
-    hideMessage();
-    hideWin();
-    G.playing = true;
-    G.playToken += 1;
-    const token = G.playToken;
-    playBtn.disabled = true;
+    pb.step += 1;
+    if (pb.step >= pb.trace.steps.length - 1) pb.playing = false;
+    if (!auto) pb.playing = false;
+    renderPlayback();
+    if (pb.playing) scheduleTick();
+  }
+
+  function stepBack() {
+    if (!G.playback) return;
+    stopPlaybackTimer();
+    if (G.playback.step > 0) G.playback.step -= 1;
+    renderPlayback();
+  }
+
+  function jumpToResult() {
+    if (!G.playback) return;
+    stopPlaybackTimer();
+    G.playback.step = G.playback.trace.steps.length - 1;
+    renderPlayback();
+  }
+
+  function togglePlayback() {
+    if (!G.playback) return;
+    const pb = G.playback;
+    if (pb.playing) {
+      stopPlaybackTimer();
+      renderPlayback();
+      return;
+    }
+    if (pb.step >= pb.trace.steps.length - 1) pb.step = 0;
+    pb.playing = true;
+    renderPlayback();
+    scheduleTick();
+  }
+
+  function cycleSpeed() {
+    G.speed = (G.speed + 1) % PLAY_SPEEDS.length;
+    if (G.playback && G.playback.playing) {
+      if (G.timeoutId) {
+        window.clearTimeout(G.timeoutId);
+        G.timeoutId = 0;
+      }
+      G.timerToken += 1;
+      scheduleTick();
+    }
+    if (G.playback) renderPlayback();
+  }
+
+  function onPlay() {
+    if (G.mode !== 'edit') return;
+    const compiled = compileItems(G.items);
+    if (!compiled) {
+      captionEl.textContent = 'Add at least one bird before pressing Play.';
+      return;
+    }
+    stopPlaybackTimer();
+    stopConfetti();
     const part = currentPart();
-    let allOk = true;
-    let failText = '';
-    for (let i = 0; i < part.tests.length; i++) {
-      if (token !== G.playToken) return;
-      const test = part.tests[i];
-      captionEl.textContent = 'Test ' + (i + 1) + ' of ' + part.tests.length;
-      if (test.fixedPoint) {
-        const start = applyArgs(compiled, test.args);
-        const played = await playTerm(start, token, compiled, 3);
-        if (played.stopped) return;
-        const checked = checkFixedPoint(compiled, 90);
-        if (!checked.ok) {
-          allOk = false;
-          failText = 'The expression settled without unrolling step far enough.';
-          break;
-        }
-      } else {
-        const applied = applyArgs(compiled, test.args);
-        const played = await playTerm(applied, token, compiled);
-        if (played.stopped) return;
-        const expect = parseExpr(test.expect);
-        if (!played.done) {
-          allOk = false;
-          failText = 'This kept going without settling.';
-          break;
-        }
-        if (!equal(played.term, expect)) {
-          allOk = false;
-          failText = 'Got ' + show(played.term) + '. Expected ' + test.expect + '.';
-          break;
-        }
+    const results = part.tests.map(function (test) {
+      return runTest(compiled, test);
+    });
+    let firstFail = -1;
+    for (let i = 0; i < results.length; i++) {
+      if (!results[i].ok) {
+        firstFail = i;
+        break;
       }
     }
-    if (token !== G.playToken) return;
-    G.playing = false;
-    playBtn.disabled = false;
+    const allOk = firstFail < 0;
+    G.judge = {
+      compiled: compiled,
+      results: results,
+      ok: allOk,
+      firstFail: firstFail
+    };
     if (allOk) {
       G.solved[partKey(currentChallenge(), part)] = true;
       writeStore();
       renderHud();
       renderMap();
       renderParts();
-      const challengeDone = challengeSolved(currentChallenge());
-      const lastPart = G.part === currentChallenge().parts.length - 1;
-      let nextLabel = '';
-      if (challengeDone && G.challenge === CHALLENGES.length - 1) {
-        nextLabel = '';
-        captionEl.textContent = 'Solved. Every challenge is done. The final result stays here.';
-      } else if (!lastPart) {
-        nextLabel = 'Next';
-        captionEl.textContent = 'Solved. The final result stays here. Replay this part or go Next.';
-      } else {
-        nextLabel = 'Next';
-        captionEl.textContent = 'Solved. The final result stays here. Replay or open the next challenge.';
-      }
-      showWin(nextLabel);
-    } else {
-      G.holdingResult = true;
-      captionEl.textContent = failText || 'Not yet. Adjust the birds and play again.';
+      renderPalette();
+      burstConfetti();
     }
+    showCase(allOk ? 0 : firstFail, true);
   }
 
-  function bindChip(chip, index) {
-    chip.addEventListener('pointerdown', function (ev) {
-      if (G.playing) return;
-      G.drag = {
-        index: index,
-        x: ev.clientX,
-        y: ev.clientY,
-        moved: false,
-        pointer: ev.pointerId
-      };
-      chip.setPointerCapture(ev.pointerId);
-    });
-    chip.addEventListener('pointermove', function (ev) {
-      if (!G.drag || G.drag.pointer !== ev.pointerId) return;
-      const dx = ev.clientX - G.drag.x;
-      const dy = ev.clientY - G.drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 8) G.drag.moved = true;
-      if (!G.drag.moved) return;
-      chip.classList.add('is-dragging');
-      const over = document.elementFromPoint(ev.clientX, ev.clientY);
-      const target = over && over.closest ? over.closest('.birds-chip') : null;
-      exprEl.querySelectorAll('.birds-chip').forEach(function (el) {
-        el.classList.toggle('is-drop', el === target && target !== chip);
-      });
-    });
-    chip.addEventListener('pointerup', function (ev) {
-      if (!G.drag || G.drag.pointer !== ev.pointerId) return;
-      const drag = G.drag;
-      G.drag = null;
-      chip.classList.remove('is-dragging');
-      exprEl.querySelectorAll('.birds-chip').forEach(function (el) {
-        el.classList.remove('is-drop');
-      });
-      if (G.playing) return;
-      if (!drag.moved) {
-        const item = G.items[index];
-        if (item && item.kind === 'group') {
-          const packed = G.items.slice();
-          packed.splice(index, 1);
-          packed.splice.apply(packed, [index, 0].concat(item.items));
-          G.items = packed;
-          G.caret = index + item.items.length;
-        } else {
-          G.items.splice(index, 1);
-          if (G.caret > index) G.caret -= 1;
-        }
-        clampCaret();
-        renderExpr();
-        showIdleStage();
-        return;
-      }
-      const over = document.elementFromPoint(ev.clientX, ev.clientY);
-      const target = over && over.closest ? over.closest('.birds-chip') : null;
-      if (!target) return;
-      const to = Number(target.dataset.index);
-      if (!Number.isFinite(to) || to === drag.index) return;
-      const moved = G.items.splice(drag.index, 1)[0];
-      G.items.splice(to, 0, moved);
-      G.caret = G.items.length;
-      renderExpr();
-      showIdleStage();
-    });
-    chip.addEventListener('pointercancel', function () {
-      G.drag = null;
-      chip.classList.remove('is-dragging');
-    });
+  function replayCurrent() {
+    if (!G.judge) return;
+    stopConfetti();
+    showCase(G.judge.ok ? 0 : G.judge.firstFail, true);
   }
 
   function openPanel() {
@@ -1226,96 +1678,110 @@
     if (Number.isInteger(saved.part) && saved.part >= 0 && saved.part < currentChallenge().parts.length) {
       G.part = saved.part;
     }
-    G.items = [];
-    G.caret = 0;
-    G.playing = false;
-    G.mode = 'ready';
-    G.reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    G.reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    resetWorkspace();
     overlay.classList.remove('hidden');
     document.body.classList.add('game-open');
-    hideWin();
     renderAll();
-    showMessage('Birds', 'Combinators are named after birds. Arrange them, press Play, and watch arguments copy, drop, and rearrange.', 'Start');
   }
 
   function closePanel() {
-    G.playToken += 1;
-    G.playing = false;
-    playBtn.disabled = false;
+    stopPlaybackTimer();
+    stopConfetti();
+    hideGuide();
+    G.mode = 'edit';
+    G.judge = null;
+    G.playback = null;
     overlay.classList.add('hidden');
     document.body.classList.remove('game-open');
-    G.mode = 'idle';
-    hideMessage();
-    hideWin();
   }
 
-  playBtn.addEventListener('click', function () {
-    onPlay();
-  });
-  replayBtn.addEventListener('click', function () {
-    hideWin();
-    onPlay();
-  });
-  nextBtn.addEventListener('click', function () {
-    advanceAfterWin();
-  });
-  clearBtn.addEventListener('click', function () {
-    if (G.playing) return;
-    hideWin();
-    G.items = [];
-    G.caret = 0;
-    renderExpr();
-    showIdleStage();
-  });
-  packBtn.addEventListener('click', function () {
-    if (G.playing) return;
-    clampCaret();
-    const tail = G.items.slice(G.caret);
-    if (tail.length === 1 && tail[0].kind === 'group') {
-      G.items = G.items.slice(0, G.caret).concat(tail[0].items);
-      G.caret = G.items.length;
-    } else if (tail.length >= 2) {
-      G.items = G.items.slice(0, G.caret).concat([{ kind: 'group', items: tail, id: nid() }]);
-      G.caret = G.items.length;
-    } else {
-      captionEl.textContent = 'Move the caret before the birds you want to pack, then press Pack.';
-      return;
-    }
-    renderExpr();
-    showIdleStage();
-  });
-  hintBtn.addEventListener('click', function () {
-    captionEl.textContent = HINTS[currentChallenge().id] || 'Watch how each bird copies, drops, or rearranges its arguments.';
-  });
-  messageAction.addEventListener('click', function () {
-    const label = messageAction.textContent;
-    hideMessage();
-    if (label === 'Start') {
-      G.mode = 'playing-ready';
-      renderAll();
-      return;
-    }
-    if (label === 'Next challenge' && G.challenge < CHALLENGES.length - 1 && unlockedIndex(G.challenge + 1)) {
-      G.challenge += 1;
-      G.part = 0;
-      G.items = [];
-      G.caret = 0;
-      writeStore();
-      renderAll();
-      return;
-    }
-    if (label === 'Next part' && G.part < currentChallenge().parts.length - 1) {
-      G.part += 1;
-      G.items = [];
-      G.caret = 0;
-      writeStore();
-      renderAll();
-    }
-  });
+  playBtn.addEventListener('click', onPlay);
+  undoBtn.addEventListener('click', doUndo);
+  redoBtn.addEventListener('click', doRedo);
+  hintBtn.addEventListener('click', toggleHint);
+  clearBtn.addEventListener('click', clearAll);
+  moveLeftBtn.addEventListener('click', function () { moveSelected(-1); });
+  moveRightBtn.addEventListener('click', function () { moveSelected(1); });
+  groupBtn.addEventListener('click', groupSelected);
+  ungroupBtn.addEventListener('click', ungroupSelected);
+  deleteBtn.addEventListener('click', deleteSelected);
+  backStepBtn.addEventListener('click', stepBack);
+  toggleBtn.addEventListener('click', togglePlayback);
+  nextStepBtn.addEventListener('click', function () { stepForward(false); });
+  speedBtn.addEventListener('click', cycleSpeed);
+  resultBtn.addEventListener('click', jumpToResult);
+  editsBtn.addEventListener('click', returnToEdit);
+  verdictEditBtn.addEventListener('click', returnToEdit);
+  verdictReplayBtn.addEventListener('click', replayCurrent);
+  verdictNextBtn.addEventListener('click', advanceAfterWin);
+  guideBtn.addEventListener('click', openGuide);
+  guideClose.addEventListener('click', hideGuide);
   openBtn.addEventListener('click', openPanel);
   exitBtn.addEventListener('click', closePanel);
+
   window.addEventListener('keydown', function (ev) {
     if (overlay.classList.contains('hidden')) return;
-    if (ev.key === 'Escape') closePanel();
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      if (G.guideOpen) hideGuide();
+      else if (G.mode === 'play') returnToEdit();
+      else closePanel();
+      return;
+    }
+    if (G.guideOpen) return;
+    const onButton = !!(ev.target && ev.target.closest && ev.target.closest('button'));
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+      if (G.mode !== 'edit') return;
+      ev.preventDefault();
+      if (ev.shiftKey) doRedo();
+      else doUndo();
+      return;
+    }
+    if (G.mode === 'edit') {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const letter = ev.key.toUpperCase();
+      if (letter.length === 1 && currentChallenge().birds.indexOf(letter) !== -1) {
+        ev.preventDefault();
+        insertBird(letter);
+        return;
+      }
+      if (ev.key === 'Backspace') {
+        ev.preventDefault();
+        deleteBackward();
+        return;
+      }
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        G.caret = Math.max(0, G.caret - 1);
+        G.selected = [];
+        renderEditStage();
+        return;
+      }
+      if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        G.caret = Math.min(G.items.length, G.caret + 1);
+        G.selected = [];
+        renderEditStage();
+        return;
+      }
+      if (ev.key === 'Enter' && !onButton) {
+        ev.preventDefault();
+        onPlay();
+      }
+      return;
+    }
+    if (G.mode === 'play') {
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        stepBack();
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        stepForward(false);
+      } else if (ev.key === ' ' && !onButton) {
+        ev.preventDefault();
+        togglePlayback();
+      }
+    }
   });
 })(typeof window !== 'undefined' ? window : global);

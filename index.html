@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="QuickNotes">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
   <header class="app-header">
@@ -83,6 +83,14 @@
         <p>Top-down dungeon battler. 9 floors, relics, boss fights.</p>
       </div>
       <button id="play-cryptblade" class="btn primary" type="button">Play</button>
+    </section>
+
+    <section class="tool-launch card">
+      <div>
+        <h2>Stack</h2>
+        <p>Rearrange lettered blocks. Five instructions, thirty puzzles.</p>
+      </div>
+      <button id="open-stack" class="btn primary" type="button">Stack</button>
     </section>
 
     <section class="composer card">
@@ -423,5 +431,81 @@
   <script src="tetris.js"></script>
   <script src="dino.js"></script>
   <script src="cryptblade.js?v=21"></script>
+
+  <div id="stack-overlay" class="stack-overlay hidden" role="dialog" aria-modal="true" aria-label="Stack puzzle">
+    <div class="stack-shell">
+      <div class="stack-topbar">
+        <button id="stack-menu-btn" class="stack-text-btn" type="button">Levels</button>
+        <button id="stack-exit" class="stack-text-btn" type="button" aria-label="Exit Stack">Close</button>
+      </div>
+
+      <p id="stack-status" class="stack-status">READY</p>
+      <p id="stack-place" class="stack-place">01 • Level 01</p>
+      <p id="stack-blurb" class="stack-blurb"></p>
+
+      <div class="stack-columns">
+        <div class="stack-col">
+          <h2>CURRENT</h2>
+          <div id="stack-current" class="stack-pile" aria-live="polite"></div>
+        </div>
+        <div id="stack-target-col" class="stack-col">
+          <h2>TARGET</h2>
+          <div id="stack-target" class="stack-pile"></div>
+        </div>
+      </div>
+
+      <p class="stack-program-label">Your program</p>
+      <div id="stack-program" class="stack-program" aria-label="Program"></div>
+      <p id="stack-count" class="stack-count">0 instructions</p>
+      <p id="stack-marks" class="stack-marks"></p>
+      <p id="stack-hint" class="stack-hint-line"></p>
+
+      <div id="stack-edit" class="stack-edit hidden">
+        <button id="stack-move-left" class="stack-text-btn" type="button">Move ◀</button>
+        <button id="stack-move-right" class="stack-text-btn" type="button">Move ▶</button>
+        <button id="stack-delete" class="stack-text-btn" type="button">Delete</button>
+      </div>
+
+      <div id="stack-keys" class="stack-keys">
+        <button type="button" data-op="DUP">DUP</button>
+        <button type="button" data-op="SWAP">SWAP</button>
+        <button type="button" data-op="DROP">DROP</button>
+        <button type="button" data-op="ROT">ROT</button>
+        <button type="button" data-op="OVER">OVER</button>
+        <button type="button" data-op="UNDO">UNDO</button>
+      </div>
+
+      <div class="stack-transport">
+        <button id="stack-reset" class="stack-text-btn" type="button">Reset</button>
+        <button id="stack-back" class="stack-step" type="button" aria-label="Step back">◀</button>
+        <button id="stack-fwd" class="stack-step" type="button" aria-label="Step forward">▶</button>
+        <button id="stack-run" class="stack-text-btn" type="button">Run</button>
+        <button id="stack-hint-btn" class="stack-text-btn" type="button">Hint</button>
+      </div>
+    </div>
+
+    <div id="stack-menu" class="stack-sheet hidden">
+      <div class="stack-sheet-card">
+        <div class="stack-sheet-head">
+          <h2>Stack</h2>
+          <button id="stack-menu-close" class="stack-text-btn" type="button">Back</button>
+        </div>
+        <div id="stack-menu-body"></div>
+      </div>
+    </div>
+
+    <div id="stack-result" class="stack-sheet hidden">
+      <div class="stack-sheet-card">
+        <h2>Solved</h2>
+        <div id="stack-result-body"></div>
+        <div class="stack-sheet-actions">
+          <button id="stack-result-stay" class="stack-text-btn" type="button">Keep editing</button>
+          <button id="stack-result-next" class="stack-text-btn" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="stack.js"></script>
 </body>
 </html>

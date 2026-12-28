@@ -1,11 +1,11 @@
-const VERSION = 'v21';
+const VERSION = 'v22';
 const CACHE_NAME = `quicknotes-${VERSION}`;
 
 const BASE = new URL('./', self.location);
 const APP_SHELL = [
   '',
   'index.html',
-  'styles.css?v=21',
+  'styles.css?v=22',
   'app.js',
   'game.js',
   'wave.js',
@@ -14,6 +14,7 @@ const APP_SHELL = [
   'tetris.js',
   'dino.js',
   'cryptblade.js?v=21',
+  'stack.js',
   'manifest.webmanifest',
   'offline.html',
   'icons/icon-192.png',

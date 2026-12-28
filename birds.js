@@ -511,15 +511,17 @@
   const promptEl = document.getElementById('birds-prompt');
   const partsEl = document.getElementById('birds-parts');
   const mapEl = document.getElementById('birds-map');
-  const stageEl = document.getElementById('birds-stage');
   const captionEl = document.getElementById('birds-caption');
   const exprEl = document.getElementById('birds-expr');
-  const previewEl = document.getElementById('birds-preview');
   const paletteEl = document.getElementById('birds-palette');
   const playBtn = document.getElementById('birds-play');
   const clearBtn = document.getElementById('birds-clear');
   const packBtn = document.getElementById('birds-pack');
   const hintBtn = document.getElementById('birds-hint');
+  const winEl = document.getElementById('birds-win');
+  const replayBtn = document.getElementById('birds-replay');
+  const nextBtn = document.getElementById('birds-next');
+  const confettiEl = document.getElementById('birds-confetti');
   const messageEl = document.getElementById('birds-message');
   const messageTitle = document.getElementById('birds-message-title');
   const messageText = document.getElementById('birds-message-text');
@@ -535,7 +537,19 @@
     playing: false,
     playToken: 0,
     drag: null,
-    reduceMotion: false
+    reduceMotion: false,
+    holdingResult: false,
+    confettiRaf: 0
+  };
+
+  const PACE = {
+    intro: 900,
+    seed: 800,
+    hold: 1100,
+    highlight: 900,
+    leave: 460,
+    settle: 900,
+    finish: 1400
   };
 
   function clampCaret() {
@@ -621,6 +635,7 @@
         G.caret = 0;
         writeStore();
         hideMessage();
+        hideWin();
         renderAll();
       });
       mapEl.append(btn);
@@ -664,6 +679,7 @@
     slot.type = 'button';
     slot.className = 'birds-caret' + (G.caret === index ? ' is-active' : '');
     slot.dataset.caret = String(index);
+    slot.textContent = G.caret === index ? '?' : '';
     slot.setAttribute('aria-label', 'Insert birds here');
     slot.addEventListener('click', function () {
       if (G.playing) return;
@@ -674,29 +690,46 @@
   }
 
   function renderExpr() {
+    if (G.playing || G.holdingResult) return;
     clampCaret();
     exprEl.innerHTML = '';
-    if (!G.items.length) {
-      const empty = document.createElement('p');
-      empty.className = 'birds-empty';
-      empty.textContent = 'Tap a bird to add it. Tap a gap to move the caret. Drag to reorder. Tap a placed bird to remove it.';
-      exprEl.append(empty);
-    } else {
-      exprEl.append(caretButton(0));
-      G.items.forEach(function (item, index) {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'birds-chip' + (item.kind === 'group' ? ' is-group' : ' bird-' + item.name);
-        chip.textContent = groupLabel(item);
-        chip.dataset.index = String(index);
-        chip.setAttribute('aria-label', item.kind === 'group' ? 'Packed group ' + groupLabel(item) : BIRDS[item.name].name);
-        bindChip(chip, index);
-        exprEl.append(chip);
-        exprEl.append(caretButton(index + 1));
-      });
+    exprEl.append(caretButton(0));
+    G.items.forEach(function (item, index) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'birds-chip' + (item.kind === 'group' ? ' is-group' : ' bird-' + item.name);
+      chip.textContent = groupLabel(item);
+      chip.dataset.index = String(index);
+      chip.setAttribute('aria-label', item.kind === 'group' ? 'Packed group ' + groupLabel(item) : BIRDS[item.name].name);
+      bindChip(chip, index);
+      exprEl.append(chip);
+      exprEl.append(caretButton(index + 1));
+    });
+    renderGivenArgs();
+  }
+
+  function givenLabel(spec) {
+    if (typeof spec !== 'string') return String(spec);
+    if (/[ ()]/.test(spec)) {
+      try {
+        return show(parseExpr(spec));
+      } catch (err) {
+        return spec;
+      }
     }
-    const compiled = compileItems(G.items);
-    previewEl.textContent = compiled ? show(compiled) : '—';
+    return spec;
+  }
+
+  function renderGivenArgs() {
+    const tests = currentPart().tests;
+    const args = tests && tests[0] ? tests[0].args : [];
+    for (let i = 0; i < args.length; i++) {
+      const given = document.createElement('span');
+      given.className = 'birds-given';
+      given.textContent = givenLabel(args[i]);
+      given.setAttribute('aria-label', 'Given value ' + given.textContent);
+      exprEl.append(given);
+    }
   }
 
   function renderPalette() {
@@ -714,6 +747,7 @@
         if (G.playing) return;
         if (leafCount(G.items) >= 28) return;
         clampCaret();
+        hideWin();
         G.items.splice(G.caret, 0, newBird(letter));
         G.caret += 1;
         renderExpr();
@@ -733,21 +767,23 @@
   }
 
   function showIdleStage() {
-    stageEl.innerHTML = '';
-    const compiled = compileItems(G.items);
-    const line = document.createElement('div');
-    line.className = 'birds-term';
-    if (!compiled) {
-      line.textContent = 'Arrange birds, then press Play.';
-      line.classList.add('is-idle');
-    } else {
-      paintTerm(line, compiled, null);
-    }
-    stageEl.append(line);
-    captionEl.textContent = 'Each bird has a simple rule. Play applies your expression to the test values and reduces it step by step.';
+    captionEl.textContent = compileItems(G.items)
+      ? 'Press Play to reduce this expression.'
+      : 'Fill the blank, then press Play.';
   }
 
-  function paintTerm(host, term, redexIds) {
+  function playHost() {
+    let line = exprEl.querySelector('.birds-term');
+    if (!line) {
+      exprEl.innerHTML = '';
+      line = document.createElement('div');
+      line.className = 'birds-term';
+      exprEl.append(line);
+    }
+    return line;
+  }
+
+  function paintTerm(host, term, redexIds, arrivingIds) {
     host.innerHTML = '';
     const bits = [];
     flatten(term, bits, true);
@@ -764,6 +800,7 @@
         el.dataset.id = bit.id;
         el.textContent = bit.name;
         if (redexIds && redexIds[bit.id]) el.classList.add('is-redex');
+        if (arrivingIds && arrivingIds[bit.id]) el.classList.add('is-arriving');
       }
       host.append(el);
     });
@@ -811,7 +848,7 @@
     renderParts();
     renderPalette();
     renderExpr();
-    if (!G.playing) showIdleStage();
+    if (!G.playing && !G.holdingResult) showIdleStage();
   }
 
   function showMessage(title, text, action) {
@@ -827,13 +864,125 @@
 
   function wait(ms) {
     return new Promise(function (resolve) {
-      window.setTimeout(resolve, G.reduceMotion ? Math.min(ms, 40) : ms);
+      window.setTimeout(resolve, ms);
     });
+  }
+
+  function hideWin() {
+    if (winEl) winEl.classList.add('hidden');
+    G.holdingResult = false;
+    stopConfetti();
+  }
+
+  function stopConfetti() {
+    if (G.confettiRaf) {
+      window.cancelAnimationFrame(G.confettiRaf);
+      G.confettiRaf = 0;
+    }
+    if (!confettiEl) return;
+    const ctx = confettiEl.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, confettiEl.width, confettiEl.height);
+  }
+
+  function burstConfetti() {
+    if (!confettiEl || G.reduceMotion) return;
+    stopConfetti();
+    const rect = overlay.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    confettiEl.width = Math.max(1, Math.floor(rect.width * dpr));
+    confettiEl.height = Math.max(1, Math.floor(rect.height * dpr));
+    const ctx = confettiEl.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ['#fbbf24', '#34d399', '#818cf8', '#f472b6', '#38bdf8', '#fb7185'];
+    const bits = [];
+    const cx = rect.width / 2;
+    const cy = rect.height * 0.34;
+    for (let i = 0; i < 64; i++) {
+      const angle = (Math.PI * 2 * i) / 64 + Math.random() * 0.3;
+      const speed = 2.2 + Math.random() * 5.2;
+      bits.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2.2,
+        g: 0.08 + Math.random() * 0.06,
+        r: 3 + Math.random() * 4,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        color: colors[i % colors.length],
+        star: i % 3 === 0,
+        life: 1
+      });
+    }
+    const start = performance.now();
+    function frame(now) {
+      const t = (now - start) / 1400;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      for (let i = 0; i < bits.length; i++) {
+        const p = bits[i];
+        p.vy += p.g;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.life = Math.max(0, 1 - t);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        if (p.star) {
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const a = (Math.PI * 2 * k) / 5 - Math.PI / 2;
+            const b = a + Math.PI / 5;
+            ctx.lineTo(Math.cos(a) * p.r * 1.6, Math.sin(a) * p.r * 1.6);
+            ctx.lineTo(Math.cos(b) * p.r * 0.7, Math.sin(b) * p.r * 0.7);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.r, -p.r * 0.45, p.r * 2, p.r * 0.9);
+        }
+        ctx.restore();
+      }
+      if (t < 1) G.confettiRaf = window.requestAnimationFrame(frame);
+      else stopConfetti();
+    }
+    G.confettiRaf = window.requestAnimationFrame(frame);
+  }
+
+  function showWin(nextLabel) {
+    G.holdingResult = true;
+    nextBtn.textContent = nextLabel || 'Next';
+    nextBtn.classList.toggle('hidden', !nextLabel);
+    winEl.classList.remove('hidden');
+    burstConfetti();
+  }
+
+  function advanceAfterWin() {
+    hideWin();
+    const challenge = currentChallenge();
+    if (G.part < challenge.parts.length - 1) {
+      G.part += 1;
+      G.items = [];
+      G.caret = 0;
+      writeStore();
+      renderAll();
+      return;
+    }
+    if (G.challenge < CHALLENGES.length - 1 && unlockedIndex(G.challenge + 1)) {
+      G.challenge += 1;
+      G.part = 0;
+      G.items = [];
+      G.caret = 0;
+      writeStore();
+      renderAll();
+    }
   }
 
   function snapshotRects() {
     const map = {};
-    stageEl.querySelectorAll('.birds-token').forEach(function (el) {
+    exprEl.querySelectorAll('.birds-token').forEach(function (el) {
       map[el.dataset.id] = el.getBoundingClientRect();
     });
     return map;
@@ -841,11 +990,11 @@
 
   function animateFrom(prev) {
     if (G.reduceMotion) return;
-    stageEl.querySelectorAll('.birds-token').forEach(function (el) {
+    exprEl.querySelectorAll('.birds-token').forEach(function (el) {
       const before = prev[el.dataset.id];
       const after = el.getBoundingClientRect();
       if (!before) {
-        el.classList.add('is-fresh');
+        el.classList.add(el.classList.contains('is-atom') ? 'is-copy' : 'is-fresh');
         return;
       }
       const dx = before.left - after.left;
@@ -859,30 +1008,66 @@
     });
   }
 
-  async function playTerm(startTerm, token) {
+  async function playTerm(startTerm, token, playerTerm, stopAtDepth) {
     let term = cloneKeep(startTerm);
-    const line = document.createElement('div');
-    line.className = 'birds-term';
-    stageEl.innerHTML = '';
-    stageEl.append(line);
-    paintTerm(line, term, null);
-    await wait(280);
+    const line = playHost();
+    if (playerTerm) {
+      paintTerm(line, playerTerm, null);
+      captionEl.textContent = 'Your birds are ready. The seed arrives next.';
+      await wait(PACE.intro);
+      if (token !== G.playToken) return { stopped: true };
+      const known = collectIds(playerTerm, {});
+      const arriving = {};
+      const all = collectIds(term, {});
+      Object.keys(all).forEach(function (id) {
+        if (!known[id]) arriving[id] = true;
+      });
+      paintTerm(line, term, null, arriving);
+      captionEl.textContent = 'The seed arrives.';
+      await wait(PACE.seed);
+    } else {
+      paintTerm(line, term, null);
+      await wait(PACE.hold);
+    }
+    if (token !== G.playToken) return { stopped: true };
     for (let step = 0; step < 48; step++) {
       if (token !== G.playToken) return { stopped: true };
+      if (stopAtDepth && churchDepth(term, 'step') >= stopAtDepth) {
+        captionEl.textContent = 'step keeps being applied.';
+        await wait(PACE.finish);
+        return { term: term, done: true };
+      }
       const info = redexIdMap(term);
-      if (!info) return { term: term, done: true };
+      if (!info) {
+        await wait(PACE.finish);
+        return { term: term, done: true };
+      }
+      paintTerm(line, term, null);
+      await wait(PACE.hold);
+      if (token !== G.playToken) return { stopped: true };
       paintTerm(line, term, info.ids);
       captionEl.textContent = CAPTION[info.bird] || 'Reducing…';
-      await wait(520);
+      await wait(PACE.highlight);
+      if (token !== G.playToken) return { stopped: true };
+      const next = reduceOnce(term);
+      if (!next) {
+        await wait(PACE.finish);
+        return { term: term, done: true };
+      }
+      const keep = collectIds(next, {});
+      exprEl.querySelectorAll('.birds-token').forEach(function (el) {
+        if (keep[el.dataset.id]) return;
+        el.classList.add(el.classList.contains('is-atom') ? 'is-leaving' : 'is-consumed');
+      });
+      await wait(PACE.leave);
       if (token !== G.playToken) return { stopped: true };
       const prev = snapshotRects();
-      const next = reduceOnce(term);
-      if (!next) return { term: term, done: true };
       term = next;
       paintTerm(line, term, null);
       animateFrom(prev);
-      await wait(340);
+      await wait(PACE.settle);
     }
+    await wait(PACE.finish);
     return { term: term, done: false };
   }
 
@@ -894,6 +1079,7 @@
       return;
     }
     hideMessage();
+    hideWin();
     G.playing = true;
     G.playToken += 1;
     const token = G.playToken;
@@ -907,7 +1093,7 @@
       captionEl.textContent = 'Test ' + (i + 1) + ' of ' + part.tests.length;
       if (test.fixedPoint) {
         const start = applyArgs(compiled, test.args);
-        const played = await playTerm(start, token);
+        const played = await playTerm(start, token, compiled, 3);
         if (played.stopped) return;
         const checked = checkFixedPoint(compiled, 90);
         if (!checked.ok) {
@@ -917,7 +1103,7 @@
         }
       } else {
         const applied = applyArgs(compiled, test.args);
-        const played = await playTerm(applied, token);
+        const played = await playTerm(applied, token, compiled);
         if (played.stopped) return;
         const expect = parseExpr(test.expect);
         if (!played.done) {
@@ -943,19 +1129,20 @@
       renderParts();
       const challengeDone = challengeSolved(currentChallenge());
       const lastPart = G.part === currentChallenge().parts.length - 1;
+      let nextLabel = '';
       if (challengeDone && G.challenge === CHALLENGES.length - 1) {
-        showMessage('All birds home', 'You built identity, logic, numerals, addition, and a fixed-point combinator.', 'Stay here');
-      } else if (challengeDone && lastPart) {
-        showMessage('Challenge solved', currentChallenge().title + ' is done. The next challenge is unlocked.', 'Next challenge');
-      } else if (!G.solved[partKey(currentChallenge(), currentChallenge().parts[Math.min(G.part + 1, currentChallenge().parts.length - 1)])]) {
-        showMessage('That part works', 'The reduction matched every test.', lastPart ? 'Stay here' : 'Next part');
+        nextLabel = '';
+        captionEl.textContent = 'Solved. Every challenge is done. The final result stays here.';
+      } else if (!lastPart) {
+        nextLabel = 'Next';
+        captionEl.textContent = 'Solved. The final result stays here. Replay this part or go Next.';
       } else {
-        showMessage('That part works', 'The reduction matched every test.', 'Continue');
+        nextLabel = 'Next';
+        captionEl.textContent = 'Solved. The final result stays here. Replay or open the next challenge.';
       }
-      captionEl.textContent = 'Solved. The expression reduced to the expected result.';
+      showWin(nextLabel);
     } else {
-      captionEl.textContent = failText || 'Not yet. Adjust the birds and play again.';
-      showIdleStage();
+      G.holdingResult = true;
       captionEl.textContent = failText || 'Not yet. Adjust the birds and play again.';
     }
   }
@@ -1046,6 +1233,7 @@
     G.reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     overlay.classList.remove('hidden');
     document.body.classList.add('game-open');
+    hideWin();
     renderAll();
     showMessage('Birds', 'Combinators are named after birds. Arrange them, press Play, and watch arguments copy, drop, and rearrange.', 'Start');
   }
@@ -1058,13 +1246,22 @@
     document.body.classList.remove('game-open');
     G.mode = 'idle';
     hideMessage();
+    hideWin();
   }
 
   playBtn.addEventListener('click', function () {
     onPlay();
   });
+  replayBtn.addEventListener('click', function () {
+    hideWin();
+    onPlay();
+  });
+  nextBtn.addEventListener('click', function () {
+    advanceAfterWin();
+  });
   clearBtn.addEventListener('click', function () {
     if (G.playing) return;
+    hideWin();
     G.items = [];
     G.caret = 0;
     renderExpr();

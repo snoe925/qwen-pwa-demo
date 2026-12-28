@@ -2033,14 +2033,14 @@ body.game-open .stack-overlay {
 }
 
 .birds-copy h2 {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   letter-spacing: -0.02em;
 }
 
 .birds-copy p {
-  margin-top: 4px;
-  font-size: 0.82rem;
-  line-height: 1.4;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  line-height: 1.35;
   color: var(--text-dim);
 }
 
@@ -2048,18 +2048,26 @@ body.game-open .stack-overlay {
   color: var(--text) !important;
 }
 
-.birds-stage-wrap {
-  display: flex;
-  flex-direction: column;
-  min-height: 148px;
+.birds-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
 }
 
-.birds-stage {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 14px 12px 8px;
+.birds-win {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 10px;
 }
+
+.birds-win .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
 
 .birds-term {
   display: flex;
@@ -2106,8 +2114,21 @@ body.game-open .stack-overlay {
   box-shadow: 0 0 0 2px #f8fafc, 0 0 16px rgba(251, 191, 36, 0.55);
 }
 
-.birds-token.is-fresh {
-  animation: birds-pop 280ms ease;
+.birds-token.is-fresh,
+.birds-token.is-copy {
+  animation: birds-pop 420ms ease;
+}
+
+.birds-token.is-arriving {
+  animation: birds-arrive 700ms ease;
+}
+
+.birds-token.is-leaving {
+  animation: birds-leave 420ms ease forwards;
+}
+
+.birds-token.is-consumed {
+  animation: birds-consume 420ms ease forwards;
 }
 
 .birds-paren,
@@ -2126,63 +2147,53 @@ body.game-open .stack-overlay {
 .birds-builder {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.birds-builder-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.birds-preview {
-  font-size: 0.78rem;
-  color: var(--text-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
 }
 
 .birds-expr {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: 6px 4px;
-  min-height: 52px;
-  padding: 8px;
+  flex: 1;
+  min-height: 120px;
+  padding: 10px;
   border: 1px dashed var(--border);
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.55);
   touch-action: none;
+  overflow: auto;
+}
+
+.birds-expr .birds-term {
+  width: 100%;
 }
 
 .birds-caret {
-  width: 18px;
-  min-width: 18px;
+  width: 14px;
+  min-width: 14px;
   height: 40px;
   padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
+  color: transparent;
   cursor: pointer;
-  position: relative;
 }
 
-.birds-caret::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  width: 2px;
-  height: 24px;
-  border-radius: 2px;
-  background: rgba(148, 163, 184, 0.35);
-}
-
-.birds-caret.is-active::after {
-  background: #f8fafc;
-  box-shadow: 0 0 8px rgba(248, 250, 252, 0.7);
+.birds-caret.is-active {
+  width: 36px;
+  min-width: 36px;
+  height: 40px;
+  border: 1px dashed #64748b;
+  background: #0b1220;
+  color: #94a3b8;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1rem;
 }
 
 .birds-empty {
@@ -2215,16 +2226,30 @@ body.game-open .stack-overlay {
   outline: 2px solid var(--accent);
 }
 
+.birds-given {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid #3f4b63;
+  background: #1f2937;
+  color: #fde68a;
+  font-weight: 700;
+  pointer-events: none;
+}
+
 .birds-palette {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
 }
 
 .birds-bird {
   flex-direction: column;
-  gap: 1px;
-  min-height: 52px;
+  gap: 0;
+  min-height: 44px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -2260,9 +2285,28 @@ body.game-open .stack-overlay {
   to { transform: scale(1); opacity: 1; }
 }
 
+@keyframes birds-arrive {
+  from { transform: translateY(18px) scale(0.7); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes birds-leave {
+  from { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(16px) scale(0.7); opacity: 0; }
+}
+
+@keyframes birds-consume {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.4); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .birds-token,
-  .birds-token.is-fresh {
+  .birds-token.is-fresh,
+  .birds-token.is-copy,
+  .birds-token.is-arriving,
+  .birds-token.is-leaving,
+  .birds-token.is-consumed {
     transition: none;
     animation: none;
   }
@@ -2270,6 +2314,6 @@ body.game-open .stack-overlay {
 
 @media (max-height: 700px) {
   .birds-copy p { font-size: 0.76rem; }
-  .birds-stage-wrap { min-height: 120px; }
-  .birds-bird { min-height: 46px; }
+  .birds-expr { min-height: 96px; }
+  .birds-bird { min-height: 40px; }
 }

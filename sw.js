@@ -1,11 +1,11 @@
-const VERSION = 'v25';
+const VERSION = 'v29';
 const CACHE_NAME = `quicknotes-${VERSION}`;
 
 const BASE = new URL('./', self.location);
 const APP_SHELL = [
   '',
   'index.html',
-  'styles.css?v=25',
+  'styles.css?v=29',
   'app.js',
   'game.js',
   'wave.js',

@@ -2054,6 +2054,26 @@ body.game-open .stack-overlay {
   min-height: 148px;
 }
 
+.birds-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.birds-win {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+.birds-win .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
 .birds-stage {
   flex: 1;
   min-height: 0;
@@ -2106,8 +2126,21 @@ body.game-open .stack-overlay {
   box-shadow: 0 0 0 2px #f8fafc, 0 0 16px rgba(251, 191, 36, 0.55);
 }
 
-.birds-token.is-fresh {
-  animation: birds-pop 280ms ease;
+.birds-token.is-fresh,
+.birds-token.is-copy {
+  animation: birds-pop 420ms ease;
+}
+
+.birds-token.is-arriving {
+  animation: birds-arrive 700ms ease;
+}
+
+.birds-token.is-leaving {
+  animation: birds-leave 420ms ease forwards;
+}
+
+.birds-token.is-consumed {
+  animation: birds-consume 420ms ease forwards;
 }
 
 .birds-paren,
@@ -2260,9 +2293,28 @@ body.game-open .stack-overlay {
   to { transform: scale(1); opacity: 1; }
 }
 
+@keyframes birds-arrive {
+  from { transform: translateY(18px) scale(0.7); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes birds-leave {
+  from { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(16px) scale(0.7); opacity: 0; }
+}
+
+@keyframes birds-consume {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.4); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .birds-token,
-  .birds-token.is-fresh {
+  .birds-token.is-fresh,
+  .birds-token.is-copy,
+  .birds-token.is-arriving,
+  .birds-token.is-leaving,
+  .birds-token.is-consumed {
     transition: none;
     animation: none;
   }

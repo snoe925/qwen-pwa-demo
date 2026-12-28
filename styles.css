@@ -2147,13 +2147,42 @@ body.game-open .stack-overlay {
 .birds-expr {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px 4px;
   min-height: 52px;
   padding: 8px;
   border: 1px dashed var(--border);
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.55);
   touch-action: none;
+}
+
+.birds-caret {
+  width: 18px;
+  min-width: 18px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+
+.birds-caret::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 2px;
+  height: 24px;
+  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.birds-caret.is-active::after {
+  background: #f8fafc;
+  box-shadow: 0 0 8px rgba(248, 250, 252, 0.7);
 }
 
 .birds-empty {

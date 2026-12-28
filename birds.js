@@ -530,12 +530,18 @@
     challenge: 0,
     part: 0,
     items: [],
+    caret: 0,
     solved: {},
     playing: false,
     playToken: 0,
     drag: null,
     reduceMotion: false
   };
+
+  function clampCaret() {
+    if (G.caret < 0) G.caret = 0;
+    if (G.caret > G.items.length) G.caret = G.items.length;
+  }
 
   function readStore() {
     try {
@@ -612,6 +618,7 @@
         G.challenge = index;
         G.part = 0;
         G.items = [];
+        G.caret = 0;
         writeStore();
         hideMessage();
         renderAll();
@@ -639,6 +646,7 @@
         if (G.playing) return;
         G.part = index;
         G.items = [];
+        G.caret = 0;
         writeStore();
         renderAll();
       });
@@ -651,14 +659,30 @@
     return '(' + item.items.map(groupLabel).join(' ') + ')';
   }
 
+  function caretButton(index) {
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.className = 'birds-caret' + (G.caret === index ? ' is-active' : '');
+    slot.dataset.caret = String(index);
+    slot.setAttribute('aria-label', 'Insert birds here');
+    slot.addEventListener('click', function () {
+      if (G.playing) return;
+      G.caret = index;
+      renderExpr();
+    });
+    return slot;
+  }
+
   function renderExpr() {
+    clampCaret();
     exprEl.innerHTML = '';
     if (!G.items.length) {
       const empty = document.createElement('p');
       empty.className = 'birds-empty';
-      empty.textContent = 'Tap a bird to add it. Drag to reorder. Tap a placed bird to remove it.';
+      empty.textContent = 'Tap a bird to add it. Tap a gap to move the caret. Drag to reorder. Tap a placed bird to remove it.';
       exprEl.append(empty);
     } else {
+      exprEl.append(caretButton(0));
       G.items.forEach(function (item, index) {
         const chip = document.createElement('button');
         chip.type = 'button';
@@ -668,6 +692,7 @@
         chip.setAttribute('aria-label', item.kind === 'group' ? 'Packed group ' + groupLabel(item) : BIRDS[item.name].name);
         bindChip(chip, index);
         exprEl.append(chip);
+        exprEl.append(caretButton(index + 1));
       });
     }
     const compiled = compileItems(G.items);
@@ -688,7 +713,9 @@
         btn.addEventListener('click', function () {
         if (G.playing) return;
         if (leafCount(G.items) >= 28) return;
-        G.items.push(newBird(letter));
+        clampCaret();
+        G.items.splice(G.caret, 0, newBird(letter));
+        G.caret += 1;
         renderExpr();
         showIdleStage();
       });
@@ -974,9 +1001,12 @@
           packed.splice(index, 1);
           packed.splice.apply(packed, [index, 0].concat(item.items));
           G.items = packed;
+          G.caret = index + item.items.length;
         } else {
           G.items.splice(index, 1);
+          if (G.caret > index) G.caret -= 1;
         }
+        clampCaret();
         renderExpr();
         showIdleStage();
         return;
@@ -988,6 +1018,7 @@
       if (!Number.isFinite(to) || to === drag.index) return;
       const moved = G.items.splice(drag.index, 1)[0];
       G.items.splice(to, 0, moved);
+      G.caret = G.items.length;
       renderExpr();
       showIdleStage();
     });
@@ -1009,6 +1040,7 @@
       G.part = saved.part;
     }
     G.items = [];
+    G.caret = 0;
     G.playing = false;
     G.mode = 'ready';
     G.reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1034,15 +1066,23 @@
   clearBtn.addEventListener('click', function () {
     if (G.playing) return;
     G.items = [];
+    G.caret = 0;
     renderExpr();
     showIdleStage();
   });
   packBtn.addEventListener('click', function () {
     if (G.playing) return;
-    if (G.items.length === 1 && G.items[0].kind === 'group') {
-      G.items = G.items[0].items.slice();
-    } else if (G.items.length >= 2) {
-      G.items = [{ kind: 'group', items: G.items.slice(), id: nid() }];
+    clampCaret();
+    const tail = G.items.slice(G.caret);
+    if (tail.length === 1 && tail[0].kind === 'group') {
+      G.items = G.items.slice(0, G.caret).concat(tail[0].items);
+      G.caret = G.items.length;
+    } else if (tail.length >= 2) {
+      G.items = G.items.slice(0, G.caret).concat([{ kind: 'group', items: tail, id: nid() }]);
+      G.caret = G.items.length;
+    } else {
+      captionEl.textContent = 'Move the caret before the birds you want to pack, then press Pack.';
+      return;
     }
     renderExpr();
     showIdleStage();
@@ -1062,6 +1102,7 @@
       G.challenge += 1;
       G.part = 0;
       G.items = [];
+      G.caret = 0;
       writeStore();
       renderAll();
       return;
@@ -1069,6 +1110,7 @@
     if (label === 'Next part' && G.part < currentChallenge().parts.length - 1) {
       G.part += 1;
       G.items = [];
+      G.caret = 0;
       writeStore();
       renderAll();
     }

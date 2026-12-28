@@ -66,7 +66,7 @@ Files: index.html, styles.css, app.js, sw.js, manifest.webmanifest, offline.html
 - Progress in localStorage under `quicknotes.stack.v1`. `stack.js` is in the SW app shell.
 
 ## Birds
-- Launch card + full-screen overlay (`#birds-overlay`), `birds.js`. Phone-first combinatory-logic puzzles: tap birds to build a left-associative expression, drag chips to reorder, tap a chip to remove it (a packed group unpacks), Pack wraps the current row when a later challenge needs grouping
+- Launch card + full-screen overlay (`#birds-overlay`), `birds.js`. Phone-first combinatory-logic puzzles: tap a gap to place the caret, tap birds to insert there, drag chips to reorder, tap a chip to remove it (a packed group unpacks). Pack wraps everything from the caret to the end, so a later challenge can keep one group while birds are added before or after it
 - Normal-order reduction engine (S K I C B W M). Play applies the expression to the challenge tests and animates each step: copies, discards, swaps, and composition. A part succeeds when every test reduces to the expected result; the fixed-point challenge succeeds when `Y step` unrolls `step` at least three times
 - Challenges unlock in order: Identity (S K → SKK), reverse, duplicate, Church booleans, NOT/AND/OR, Church numerals, addition, self-application, fixed-point combinator. Progress in localStorage under `quicknotes.birds.v1`
 - `birds.js` is in the SW app shell (cache v25), so it works offline
